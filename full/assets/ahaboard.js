@@ -51,7 +51,15 @@
     if (inPane3) {
       panel.removeAttribute('data-lesson-dock');
       panel.dataset.popoutPlacement = 'pane3';
-      embedToolInPane3(panel);
+      const panes = document.getElementById('lesson-panes');
+      let layer = document.getElementById('pane3-tool-layer');
+      if (!layer) {
+        layer = document.createElement('div');
+        layer.id = 'pane3-tool-layer';
+        panes.append(layer);
+      }
+      if (typeof layer.moveBefore === 'function') layer.moveBefore(panel, null);
+      else layer.append(panel);
       window.refreshNexusColumnNavigation?.();
     } else {
       delete panel.dataset.popoutPlacement;
