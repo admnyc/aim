@@ -8,6 +8,7 @@
     }
   };
   const toolbar = document.getElementById('presentation-toolbar');
+  const lessonFrame = document.getElementById('material-frame');
   if (!toolbar) return;
 
   const launch = document.createElement('button');
@@ -79,12 +80,49 @@
     if (restoreFocus && !launch.hidden) launch.focus();
   }
 
+  let watchedHeadingDocument;
+  let placementFrame;
+  const headingObserver = new MutationObserver(queueLaunchPlacement);
+
+  function queueLaunchPlacement() {
+    if (placementFrame) return;
+    placementFrame = requestAnimationFrame(() => {
+      placementFrame = null;
+      let lessonDocument;
+      try {
+        if (currentReplay && lessonFrame?.hasAttribute('srcdoc')) {
+          lessonDocument = lessonFrame.contentDocument;
+        }
+      } catch {}
+      if (watchedHeadingDocument !== lessonDocument) {
+        headingObserver.disconnect();
+        watchedHeadingDocument = lessonDocument;
+        if (lessonDocument?.body) headingObserver.observe(lessonDocument.body, {
+          childList: true,
+          subtree: true
+        });
+      }
+      const controls = lessonDocument?.querySelector('.compact-material-title > .heading-controls-menu');
+      if (controls) {
+        if (launch.nextElementSibling === controls) return;
+        launch.removeAttribute('aria-controls');
+        launch.style.cssText = 'order:2;flex:none;min-height:44px;padding:6px 12px;border:1px solid var(--site-accent,#377fa9);border-radius:6px;background:var(--site-tint,#edf5ff);color:var(--site-ink,#173c5b);font:700 15px Arial,sans-serif;cursor:pointer';
+        controls.before(launch);
+      } else if (launch.parentElement !== toolbar) {
+        launch.setAttribute('aria-controls', 'ahaboard-lesson-popout');
+        launch.removeAttribute('style');
+        toolbar.insertBefore(launch, toolbar.querySelector('#open-face-clock'));
+      }
+    });
+  }
+
   function syncLesson() {
     const context = window.nexusIllustratedContext();
     const replay = context.section === 'summary' ? replays[context.lessonKey] : undefined;
     if (replay !== currentReplay) dismiss();
     currentReplay = replay;
     launch.hidden = !replay;
+    queueLaunchPlacement();
   }
 
   launch.addEventListener('click', () => {
@@ -119,6 +157,7 @@
   panel.addEventListener('keydown', event => {
     if (event.key === 'Escape') dismiss(true);
   });
+  lessonFrame?.addEventListener('load', queueLaunchPlacement);
   window.addEventListener('nexus-illustrated-context', syncLesson);
   syncLesson();
 })();
