@@ -1,0 +1,33 @@
+name: Build offline clock audio
+on:
+  push:
+    paths:
+      - '.github/workflows/clock-audio.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y espeak ffmpeg
+      - name: Generate spoken clock clips
+        run: |
+          mkdir -p assets/clock-audio
+          for h in $(seq 0 23); do
+            for m in 00 30; do
+              hour=$((h % 12)); if [ "$hour" = 0 ]; then hour=12; fi
+              period="A M"; if [ "$h" -ge 12 ]; then period="P M"; fi
+              words="$hour"; if [ "$m" = 30 ]; then words="$hour thirty"; fi
+              espeak -v en-us -s 145 -w /tmp/clock.wav "The time is now $words $period."
+              ffmpeg -loglevel error -y -i /tmp/clock.wav -codec:a libmp3lame -b:a 48k "assets/clock-audio/$h-$m.mp3"
+            done
+          done
+      - name: Commit audio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/clock-audio
+          git diff --cached --quiet || git commit -m "Generate offline clock audio"
+          git push
