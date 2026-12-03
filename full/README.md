@@ -12,7 +12,7 @@ Open [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Lesson Presentation opens
 
 ## AhaBoard pilot
 
-In Algebra 2, open Unit 4, Lesson 1 and select Lesson Overview. Open **AhaBoard** from the materials controls. Use **Expand to Pane 3** and **Return to Column 2** to move the panel. **Open AhaBoard window** requests a compact browser window for the replay. **Open in a tab** is also available. The browser controls whether the site address appears.
+In Algebra 2, open Unit 4, Lesson 1 and select Lesson Overview. Open **AhaBoard** from the classroom controls. Use **Expand to Pane 3** and **Return to Column 2** to move the panel. **Open AhaBoard window** requests a compact browser window for the replay. **Open in a tab** is also available. The browser controls whether the site address appears.
 
 The replay is a sample for testing panel placement. Add lesson-specific share links to the replay map in `assets/ahaboard.js`. Set `embedUrl` only for a provider-supported URL verified to allow the AIM host.
 

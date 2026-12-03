@@ -7,16 +7,17 @@
       url: 'https://ahaboard.ai/r/2a22ces1y1'
     }
   };
-  const toolbar = document.querySelector('#materials-dialog .material-actions');
+  const toolbar = document.getElementById('presentation-toolbar');
   if (!toolbar) return;
 
   const launch = document.createElement('button');
   launch.type = 'button';
+  launch.id = 'open-ahaboard';
   launch.textContent = 'AhaBoard';
   launch.hidden = true;
   launch.setAttribute('aria-controls', 'ahaboard-lesson-popout');
   launch.setAttribute('aria-expanded', 'false');
-  toolbar.prepend(launch);
+  toolbar.insertBefore(launch, toolbar.querySelector('#open-face-clock'));
 
   const panel = document.createElement('section');
   panel.id = 'ahaboard-lesson-popout';
