@@ -49,3 +49,8 @@
   align-items: center;
   gap: 12px;
 }
+
+html body.tools-third-pane #lesson-panes > #pane3-tool-layer:has(> #ahaboard-lesson-popout[data-popout-placement="pane3"]:not([hidden])) {
+  transform: none !important;
+  height: 100% !important;
+}
