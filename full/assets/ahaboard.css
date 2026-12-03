@@ -1,0 +1,51 @@
+#ahaboard-lesson-popout:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  background: white;
+  color: #17324a;
+  border: 1px solid #9fb4c4;
+  overflow: hidden;
+}
+
+#ahaboard-lesson-popout[data-popout-placement="pane3"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  z-index: 10;
+}
+
+#ahaboard-lesson-popout > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+}
+
+#ahaboard-lesson-popout > header strong {
+  margin-inline-end: auto;
+}
+
+#ahaboard-lesson-popout iframe:not([hidden]) {
+  display: block;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 48vh;
+  border: 0;
+}
+
+#ahaboard-lesson-popout footer {
+  padding: 8px;
+}
+
+#ahaboard-lesson-popout > p {
+  margin: 8px;
+}
+
+#ahaboard-lesson-popout > footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
