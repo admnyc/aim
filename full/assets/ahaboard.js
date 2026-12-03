@@ -19,6 +19,12 @@
   launch.setAttribute('aria-controls', 'ahaboard-lesson-popout');
   launch.setAttribute('aria-expanded', 'false');
   toolbar.insertBefore(launch, toolbar.querySelector('#open-face-clock'));
+  const launchTab = document.createElement('a');
+  launchTab.textContent = 'Open in a tab';
+  launchTab.target = '_blank';
+  launchTab.rel = 'noopener noreferrer';
+  launchTab.hidden = true;
+  launch.after(launchTab);
 
   const panel = document.createElement('section');
   panel.id = 'ahaboard-lesson-popout';
@@ -77,6 +83,7 @@
     frame.removeAttribute('src');
     place(false);
     launch.setAttribute('aria-expanded', 'false');
+    launchTab.hidden = true;
     if (restoreFocus && !launch.hidden) launch.focus();
   }
 
@@ -104,14 +111,18 @@
       }
       const controls = lessonDocument?.querySelector('.compact-material-title > .heading-controls-menu');
       if (controls) {
-        if (launch.nextElementSibling === controls) return;
+        if (launchTab.nextElementSibling === controls) return;
         launch.removeAttribute('aria-controls');
         launch.style.cssText = 'order:2;flex:none;min-height:44px;padding:6px 12px;border:1px solid var(--site-accent,#377fa9);border-radius:6px;background:var(--site-tint,#edf5ff);color:var(--site-ink,#173c5b);font:700 15px Arial,sans-serif;cursor:pointer';
-        controls.before(launch);
+        launchTab.style.cssText = 'order:2;flex:none;font:700 14px Arial,sans-serif;color:var(--site-ink,#173c5b)';
+        controls.before(launch, launchTab);
       } else if (launch.parentElement !== toolbar) {
         launch.setAttribute('aria-controls', 'ahaboard-lesson-popout');
         launch.removeAttribute('style');
-        toolbar.insertBefore(launch, toolbar.querySelector('#open-face-clock'));
+        launchTab.removeAttribute('style');
+        const clock = toolbar.querySelector('#open-face-clock');
+        toolbar.insertBefore(launch, clock);
+        toolbar.insertBefore(launchTab, clock);
       }
     });
   }
@@ -125,12 +136,21 @@
     queueLaunchPlacement();
   }
 
-  launch.addEventListener('click', () => {
-    if (!panel.hidden) {
-      dismiss(true);
-      return;
-    }
+  function openReplayWindow() {
     if (!currentReplay) return;
+    const width = Math.min(1200, screen.availWidth);
+    const height = Math.min(850, screen.availHeight);
+    window.open(currentReplay.url, '_blank', `popup,noopener,noreferrer,width=${width},height=${height}`);
+  }
+
+  launch.addEventListener('click', () => {
+    if (!currentReplay) return;
+    if (!currentReplay.embedUrl) {
+      launchTab.href = currentReplay.url;
+      launchTab.hidden = false;
+      openReplayWindow();
+    }
+    if (!panel.hidden) return;
     heading.textContent = currentReplay.title;
     external.href = currentReplay.url;
     // Only use an official embed URL that allows the Nexus host to frame it.
@@ -141,14 +161,8 @@
     panel.hidden = false;
     place(false);
     launch.setAttribute('aria-expanded', 'true');
-    expand.focus({preventScroll: true});
   });
-  openReplay.addEventListener('click', () => {
-    if (!currentReplay) return;
-    const width = Math.min(1200, screen.availWidth);
-    const height = Math.min(850, screen.availHeight);
-    window.open(currentReplay.url, '_blank', `popup,noopener,noreferrer,width=${width},height=${height}`);
-  });
+  openReplay.addEventListener('click', openReplayWindow);
   expand.addEventListener('click', () => {
     place(panel.dataset.popoutPlacement !== 'pane3');
     expand.focus({preventScroll: true});
