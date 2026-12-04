@@ -470,7 +470,47 @@ window.nexusWriteDay=(group,id,value)=>{
  try{localStorage.setItem(storageKey,JSON.stringify(record));classroomDayMemory.delete(group);return true;}
  catch(e){classroomDayMemory.set(group,record);return false;}
 };
-const objectiveDayKey=()=>source+'|'+key();
+const revisionObjectiveKey=()=>[source,'revision',$('course-select').value,$('unit-select').value].join('|');
+const objectiveDayKey=()=>classMode.mode==='revision'?revisionObjectiveKey():source+'|'+key();
+const revisionSkills={
+ 'Algebra 1':{
+  1:'compare distributions using shape, center, and spread',
+  2:'write and solve linear equations and systems, and verify solutions',
+  3:'analyze relationships in two-variable data and interpret a fitted line',
+  4:'write, solve, and graph linear inequalities and systems, and interpret solutions',
+  5:'interpret function notation, graphs, domain, and rate of change',
+  6:'model and interpret exponential growth and decay',
+  7:'connect quadratic expressions to their graphs, zeros, and vertices',
+  8:'choose a method to solve quadratic equations and verify solutions'
+ },
+ 'Algebra 2':{
+  1:'write recursive and explicit rules for arithmetic and geometric sequences',
+  2:'use factors, zeros, and end behavior to analyze polynomial functions',
+  3:'analyze rational functions and check solutions to rational equations',
+  4:'simplify expressions with rational exponents and solve equations using complex numbers',
+  5:'model exponential change and solve exponential equations',
+  6:'describe function transformations and predict their effects on graphs',
+  7:'use the unit circle and graph features to analyze trigonometric functions',
+  8:'use study design and sampling variability to justify statistical conclusions'
+ },
+ Geometry:{
+  1:'justify geometric constructions and describe rigid transformations',
+  2:'use rigid transformations and triangle criteria to justify congruence',
+  3:'use dilations and proportional relationships to justify similarity',
+  4:'use trigonometric ratios to find missing sides and angles in right triangles',
+  5:'analyze cross-sections and solve volume problems for solids',
+  6:'use coordinates to justify geometric properties and analyze equations of circles',
+  7:'use relationships among angles, arcs, and chords to solve circle problems',
+  8:'calculate conditional probabilities and use them to check independence'
+ }
+};
+function assessmentRevisionObjective(){
+ const custom=window.nexusReadDay('objectives',revisionObjectiveKey());
+ if(typeof custom==='string'&&custom.trim())return objectiveFromLearningGoal(custom);
+ const {course,number,title}=window.nexusModeAPI.unit();
+ const skill=revisionSkills[course]?.[number]||'apply and justify strategies from '+(title||'the selected unit');
+ return 'By the end of class, students will '+skill+' and correct one error from practice.';
+}
 function savedObjective(){
  const id=key();
  return personalSettings[id]?.objective?.trim() || currentOverrides()[id]?.objective?.trim() || '';
@@ -486,6 +526,7 @@ function lessonPerformance(){
 }
 
 function lessonObjective(){
+ if(classMode.mode==='revision')return assessmentRevisionObjective();
  if(classMode.mode==='edia'&&window.nexusEdiaObjective)return window.nexusEdiaObjective();
  const custom=customObjective();
  if(custom) return objectiveFromLearningGoal(custom);
@@ -1304,13 +1345,14 @@ function syncObjectiveLessonLine(){
  if(line.dataset.lessonSignature===signature)return;
  line.dataset.lessonSignature=signature;
  line.replaceChildren();
- for(const code of (classMode.mode==='assessment'||lessonHeaderIconsOnly)?[null]:codes){
+ const unitStandards=['assessment','revision'].includes(classMode.mode);
+ for(const code of (unitStandards||lessonHeaderIconsOnly)?[null]:codes){
   const chip=document.createElement('button');
   chip.type='button';
   chip.className='objective-standard-code';
   if(code)chip.textContent=code;
-  else if(classMode.mode==='assessment')chip.textContent='Unit '+$('unit-select').value+' Standards';else setLessonHeaderIcon(chip,'standards');
-  chip.title=code?'Lesson standards, '+code:'Lesson standards';
+  else if(unitStandards)chip.textContent='Unit '+$('unit-select').value+' Standards';else setLessonHeaderIcon(chip,'standards');
+  chip.title=unitStandards?chip.textContent:code?'Lesson standards, '+code:'Lesson standards';
   chip.setAttribute('aria-label',chip.title);
   chip.setAttribute('aria-controls','lesson-standard-popout');
   chip.onclick=()=>window.openAllLessonStandards?.(chip);
@@ -1613,7 +1655,10 @@ function assessmentBell(){const parts=Object.fromEntries(partFmt.formatToParts(n
 window.nexusModeAPI={dualCatalog:()=>CATALOG,dualStandards:(course,number,lesson)=>{const u=CATALOG[course]?.find(u=>String(u.number)===String(number));const codes=new Set();for(const l of u?.lessons||[]){if(lesson!==null&&String(l.number)!==String(lesson))continue;const k=[course,number,l.number].join('|');for(const c of LESSON_STANDARD_CATEGORIES[k]?.Addressing||LESSON_STANDARD_CODES[k]||[])codes.add(c);}return [...codes].sort();},bell:assessmentBell,get:()=>({...classMode}),elapsed:modeElapsed,change:(next)=>{if(next.mode==='demo'||(classMode.mode==='demo'&&next.elapsed===0&&next.started===0))next.announcementRun=String(Date.now());Object.assign(classMode,next);scaleModePhases();try{localStorage.setItem(modeKey,JSON.stringify(classMode));}catch(e){}update();window.dispatchEvent(new Event('nexus-mode-change'));},unit:()=>{const course=$('course-select').value,number=$('unit-select').value;const unit=CATALOG[course]?.find(u=>String(u.number)===number);const codes=new Set();for(const l of unit?.lessons||[]){const k=[course,number,l.number].join('|');const mapped=source==='ilc'?(ILC_PUBLIC_MAP[k]||k):k;for(const c of LESSON_STANDARD_CATEGORIES[mapped]?.Addressing||LESSON_STANDARD_CODES[mapped]||[])codes.add(c);}return {course,number,title:unit?.title||'',lessons:(unit?.lessons||[]).map(l=>({number:l.number,title:l.title})),codes:[...codes].sort()};}};
 window.addEventListener('storage',e=>{if(e.key===modeKey&&e.newValue){try{classMode=JSON.parse(e.newValue);scaleModePhases();update();window.dispatchEvent(new Event('nexus-mode-change'));}catch(err){}}});
 window.getCurrentLessonStandards=()=>{
- if(classMode.mode==='assessment'){const u=window.nexusModeAPI.unit();return {course:u.course+' · Unit '+u.number,categories:{Addressing:u.codes}};} 
+ if(['assessment','revision'].includes(classMode.mode)){
+  const u=window.nexusModeAPI.unit();
+  return {course:u.course+' · Unit '+u.number,categories:{Addressing:u.codes}};
+ }
  const lessonKey=source==='ilc'?(ILC_PUBLIC_MAP[key()]||key()):key();
  return {course:$('course-select')?.value||'Lesson',categories:LESSON_STANDARD_CATEGORIES[lessonKey]||{Addressing:LESSON_STANDARD_CODES[lessonKey]||[]}};
 };
@@ -1635,7 +1680,7 @@ function updateLessonPickerPreview(){
  for(const [section,label] of [['summary','Lesson Overview'],['activity','Activity & Synthesis'],['practice','Apply & Extend'],['cooldown','Lesson Closure']]){const b=document.createElement('button');b.type='button';b.textContent=label;const available=!!content?.[section];b.title=available?'Preview '+label:'No separate embedded section; open to view available source options';b.dataset.available=String(available);if(!available)b.textContent+=' · Source options';b.onclick=()=>{openSection(section);preview.querySelectorAll('button').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));};b.setAttribute('aria-pressed',String(activeSection===section));links.append(b);}preview.append(links);
  const note=document.createElement('small');note.textContent='Choose a section to preview it on the page. Done closes this menu.';preview.append(note);
 }
-function selectLesson(){if($('framing-dialog').open)closeFramingDialog();const unit=CATALOG[$('course-select').value].find(u=>String(u.number)===$('unit-select').value);selectedLesson=unit.lessons.find(l=>String(l.number)===$('lesson-select').value);updateObjectiveLabel();refreshWorkbookPages();updateWorkbookReferences();$('ilc-sign-in').hidden=source!=='ilc';const saved=settings();$('objective-text').textContent=lessonObjective();applyLessonTextScale();$('objective-input').value=savedObjective();$('objective-input').placeholder=lessonObjective();fields.forEach(([id])=>$('url-'+id).value=saved[id]||'');$('setup-message').textContent='';syncPopupObjectives();positionPresentationMenu();updateInstructionalRoutine();updateOverviewVocabulary();updateObjectiveVocabulary();updateConceptualFocus();openSection('summary');floatingPageSelection=null;syncFloatingWorkbookPage();updateLessonPickerPreview();}
+function selectLesson(){if($('framing-dialog').open)closeFramingDialog();const unit=CATALOG[$('course-select').value].find(u=>String(u.number)===$('unit-select').value);selectedLesson=unit.lessons.find(l=>String(l.number)===$('lesson-select').value);updateObjectiveLabel();refreshWorkbookPages();updateWorkbookReferences();$('ilc-sign-in').hidden=source!=='ilc';const saved=settings();$('objective-text').textContent=lessonObjective();applyLessonTextScale();$('objective-input').value=savedObjective();$('objective-input').placeholder=lessonObjective();fields.forEach(([id])=>$('url-'+id).value=saved[id]||'');$('setup-message').textContent='';syncPopupObjectives();positionPresentationMenu();updateInstructionalRoutine();updateOverviewVocabulary();updateObjectiveVocabulary();updateConceptualFocus();openSection(classMode.mode==='revision'?'practice':'summary');floatingPageSelection=null;syncFloatingWorkbookPage();updateLessonPickerPreview();}
 
 let contentFitObserver=null,contentFitCleanup=null;
 let materialTextScale=1;
@@ -3301,7 +3346,7 @@ function openSection(section,openExternal=false){
   else segment.removeAttribute('aria-current');
  }
  window.dispatchEvent(new Event('nexus-illustrated-context'));showSectionWorkbookPage();const saved=settings();let label=fields.find(f=>f[0]===section)[1];if(section==='summary'&&saved.summaryTaskFallback)label='Lesson Overview · ILC student lesson (Lesson Summary inside)';else if(section==='summary'&&saved.summaryFallback&&saved.summary===saved.lesson)label='Full student lesson · no separate summary';
- $('material-title').textContent=$('course-select').value+' · Unit '+$('unit-select').value+'·Lesson '+selectedLesson.number+' · '+label;
+ $('material-title').textContent=$('course-select').value+' · Unit '+$('unit-select').value+'·Lesson '+selectedLesson.number+' · '+(classMode.mode==='revision'?'Assessment Revision · ':'')+label;
  const sectionLabel=supplementalSections[section];
  const context=source+'|'+key()+'|'+section;
  if(supplementalContext!==context){supplementalContext=context;supplementalView='original';}
