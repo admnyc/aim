@@ -4554,12 +4554,12 @@ html body #nexus-overview-framing#nexus-overview-framing :is(.lesson-popout-titl
 html body #nexus-overview-framing#nexus-overview-framing :is(.lesson-popout-titlebar,#learning-check-prompts>header)>button:is(.lesson-popout-expand,.lesson-popout-close){order:10!important;align-self:flex-start!important}
 html body #materials-dialog #material-content-viewport#material-content-viewport.nexus-empty-prompt-column.has-passage-control-rail{grid-template-columns:50px minmax(0,1fr)!important}
 html body #materials-dialog #material-content-viewport#material-content-viewport.nexus-empty-prompt-column:not(.has-passage-control-rail){grid-template-columns:minmax(0,1fr)!important}
-/* Wrap controls onto another row before narrowing the passage title. */
-html body :is(#nexus-overview-framing#nexus-overview-framing #passage-animation-panel,#passage-animation-panel)>header{
+/* Wrap controls onto another row before narrowing the title. */
+html body :is(#nexus-overview-framing#nexus-overview-framing :is(#passage-animation-panel,.nexus-illustrated-visual),#passage-animation-panel,.nexus-illustrated-visual)>header{
   flex-wrap:wrap!important;
   align-items:center!important;
 }
-html body :is(#nexus-overview-framing#nexus-overview-framing #passage-animation-panel,#passage-animation-panel)>header>strong{
+html body :is(#nexus-overview-framing#nexus-overview-framing :is(#passage-animation-panel,.nexus-illustrated-visual),#passage-animation-panel,.nexus-illustrated-visual)>header>strong{
   flex:1 0 auto!important;
   min-width:0!important;
   max-width:100%!important;
