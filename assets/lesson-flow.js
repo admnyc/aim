@@ -4419,7 +4419,31 @@ function printLessonPlan(){
  const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const teacherLabel=make('label','Teacher name (optional)');teacherLabel.style.cssText='display:block;margin:12px 0';const teacher=document.createElement('input');teacher.type='text';teacher.placeholder='Enter teacher name';teacher.style.cssText='display:block;width:100%;padding:8px;box-sizing:border-box';teacherLabel.append(teacher);try{teacher.value=localStorage.getItem('nexus-print-teacher-name')||'';}catch(e){}teacher.addEventListener('input',()=>{try{localStorage.setItem('nexus-print-teacher-name',teacher.value);}catch(e){}});const includeTeacher=check('Teacher name','',true);
  const date=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',dateStyle:'full'}).format(new Date());
- check('Date',escape(date));const periodLabel=make('label','Period / time (editable)');periodLabel.style.cssText='display:block;margin:12px 0';const printPeriod=document.createElement('input');printPeriod.type='text';printPeriod.placeholder='Period 4 (10:30 AM – 11:15 AM)';printPeriod.style.cssText='display:block;width:100%;padding:8px;box-sizing:border-box';printPeriod.value=text('next-period-countdown');periodLabel.append(printPeriod);d.insertBefore(periodLabel,teacherLabel.nextSibling);const includePeriod=check('Period / time','');check('Course',escape(choice('course-select')));check('Unit',escape(choice('unit-select')));check('Lesson',escape(choice('lesson-select')));check('Objective',escape(text('objective-text')));
+ check('Date',escape(date));
+ const periodFields=make('div','');
+ periodFields.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;margin:12px 0';
+ const periodSelect=make('select','',make('label','Nexus bell schedule',periodFields));
+ const printPeriod=make('input','',make('label','Period / time (editable)',periodFields));
+ for(const field of [periodSelect,printPeriod])field.style.cssText='display:block;width:100%;padding:8px;box-sizing:border-box';
+ periodSelect.add(new Option('Custom period or time',''));
+ for(const [label,start,end] of periods){
+  const value=label+' ('+timeLabel(start)+' – '+timeLabel(end)+')';
+  periodSelect.add(new Option(value,value));
+ }
+ printPeriod.type='text';
+ printPeriod.placeholder='Enter a period, time, or time range';
+ printPeriod.value=text('next-period-countdown').replace(/^Next\s+/i,'');
+ const syncPeriodSelect=()=>{
+  periodSelect.value=Array.from(periodSelect.options).some(option=>option.value===printPeriod.value.trim())?printPeriod.value.trim():'';
+ };
+ syncPeriodSelect();
+ periodSelect.addEventListener('change',()=>{
+  if(periodSelect.value)printPeriod.value=periodSelect.value;
+  else printPeriod.focus();
+ });
+ printPeriod.addEventListener('input',syncPeriodSelect);
+ d.insertBefore(periodFields,teacherLabel.nextSibling);
+ const includePeriod=check('Period / time','');check('Course',escape(choice('course-select')));check('Unit',escape(choice('unit-select')));check('Lesson',escape(choice('lesson-select')));check('Objective',escape(text('objective-text')));
  const categories=window.getCurrentLessonStandards?.().categories||{};check('Standards',Object.entries(categories).map(([cat,codes])=>'<p><b>'+escape(cat)+'</b>: '+codes.map(c=>escape(c)+' — '+escape(typeof STANDARD_DESCRIPTIONS!=='undefined'?STANDARD_DESCRIPTIONS[c]||'': '')).join('<br>')+'</p>').join(''));
  const routineSection=document.createElement('div');
  if(classMode.mode==='assessment')routineSection.textContent='Independent Work';
