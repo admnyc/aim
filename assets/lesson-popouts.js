@@ -110,6 +110,7 @@
   function dock(panel) {
     const column = document.getElementById('nexus-overview-framing');
     if (!panel || !column || !isLessonPopout(panel)) return false;
+    if (panel.id === 'lesson-standard-popout' && panel.hasAttribute('data-edia-standards')) return true;
     if (panel.matches(expanded)) {
       panel.removeAttribute('data-lesson-dock');
       move(panel, document.body);

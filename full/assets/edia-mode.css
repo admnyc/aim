@@ -10,27 +10,47 @@
   margin-top: .3rem;
 }
 
-html body[data-nexus-mode="edia"] #material-content-viewport {
-  position: relative !important;
+html body[data-nexus-mode="edia"] #materials-dialog #material-content-viewport#material-content-viewport {
   display: block !important;
+  min-width: 0 !important;
   padding: 0 !important;
+  overflow: auto !important;
 }
 
-html body[data-nexus-mode="edia"] #material-content-viewport > :not(#nexus-edia-page, #nexus-overview-framing:has(> #lesson-standard-popout:not([hidden]))),
-html body[data-nexus-mode="edia"] #nexus-overview-framing > :not(#lesson-standard-popout),
+html body[data-nexus-mode="edia"] #material-content-viewport > :not(#nexus-edia-workspace),
 html body[data-nexus-mode="edia"] :is(#overview-views, #objective-actions-menu, #floating-workbook-pages) {
   display: none !important;
 }
 
+#nexus-edia-workspace {
+  display: grid;
+  grid-area: 1 / 1 / -1 / -1;
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 100%;
+  width: 100%;
+}
+
+#nexus-edia-workspace[hidden],
+#nexus-edia-standards:not(:has(> #lesson-standard-popout:not([hidden]))) {
+  display: none !important;
+}
+
+#nexus-edia-standards {
+  box-sizing: border-box;
+  min-width: 0;
+  background: var(--site-surface, #fcfefd);
+}
+
 #nexus-edia-page {
-  position: absolute;
-  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: clamp(.75rem, 2vw, 1.5rem);
   box-sizing: border-box;
   min-width: 0;
+  min-height: 18rem;
   padding: clamp(1rem, 5vh, 4rem) 1rem;
   overflow: auto;
   text-align: center;
@@ -102,42 +122,54 @@ html body[data-nexus-mode="edia"] :is(#overview-views, #objective-actions-menu, 
   font: inherit;
 }
 
-html body[data-nexus-mode="edia"] #materials-dialog #nexus-overview-framing:has(> #lesson-standard-popout:not([hidden])) {
-  display: block !important;
-  box-sizing: border-box;
-  min-width: 0;
-  overflow: auto;
+html body #nexus-edia-standards > #lesson-standard-popout {
+  position: static !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  max-height: none !important;
+  margin: 0 !important;
+  resize: none !important;
+  box-shadow: none;
 }
 
-html body[data-nexus-mode="edia"] #nexus-overview-framing > #lesson-standard-popout {
-  min-width: 0 !important;
+#nexus-edia-standards #lesson-standard-popout .standard-handle {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  cursor: auto;
+  touch-action: auto;
+}
+
+#nexus-edia-standards #floating-standard-title {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#nexus-edia-standards .lesson-popout-expand {
+  display: none !important;
 }
 
 @media (min-width: 721px) {
-  html body[data-nexus-mode="edia"] #material-content-viewport:has(> #nexus-overview-framing > #lesson-standard-popout:not([hidden])) > #nexus-edia-page {
-    right: 44%;
+  #nexus-edia-workspace {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
   }
 
-  html body[data-nexus-mode="edia"] #materials-dialog #nexus-overview-framing:has(> #lesson-standard-popout:not([hidden])) {
-    position: absolute !important;
-    inset: 0 0 0 56% !important;
-    width: auto !important;
-    height: auto !important;
-  }
-}
-
-@media (max-width: 720px) {
-  html body[data-nexus-mode="edia"] #materials-dialog #material-content-viewport:has(> #nexus-overview-framing > #lesson-standard-popout:not([hidden])) {
-    display: block !important;
-    height: auto !important;
-    overflow: visible !important;
+  #nexus-edia-workspace > :is(#nexus-edia-page, #nexus-edia-standards) {
+    min-height: 0;
+    overflow: auto;
   }
 
-  html body[data-nexus-mode="edia"] #material-content-viewport:has(> #nexus-overview-framing > #lesson-standard-popout:not([hidden])) > #nexus-edia-page,
-  html body[data-nexus-mode="edia"] #materials-dialog #nexus-overview-framing:has(> #lesson-standard-popout:not([hidden])) {
-    position: relative !important;
-    inset: auto !important;
-    width: auto !important;
-    height: auto !important;
+  #nexus-edia-workspace:has(> #nexus-edia-standards > #lesson-standard-popout:not([hidden])) {
+    grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+  }
+
+  #nexus-edia-standards {
+    border-inline-start: 1px solid var(--site-border, #91b7ad);
   }
 }
