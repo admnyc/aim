@@ -2432,7 +2432,7 @@ async function clockAudio(now){const parts=new Intl.DateTimeFormat('en-US',{time
  function playPhaseClip(label){
   const name=phaseClips[label];
   if(!name)return Promise.resolve(false);
-  const clip=new Audio(new URL('assets/phase-audio/'+name+'.mp3',document.baseURI));
+  const clip=new Audio(new URL('assets/phase-audio/'+name+'.mp3?voice=ryan',document.baseURI));
   return new Promise(resolve=>{
    const timer=setTimeout(()=>{clip.pause();finish(false);},12000);
    const finish=ok=>{clearTimeout(timer);resolve(ok);};
@@ -2466,10 +2466,10 @@ async function clockAudio(now){const parts=new Intl.DateTimeFormat('en-US',{time
     ok=await clockAudio(item.now||new Date());
     if(!ok&&!window.classroomReaderBusy&&!window.speechSynthesis?.speaking)ok=await device(text);
    }else{
-    ok=await device(text);
+    const defaultText=item.label==='Synthesis'?'Synthesis.':item.label;
+    if(text===item.label)ok=await playPhaseClip(defaultText);
+    if(!ok)ok=await device(text);
    }
-   const defaultText=item.label==='Synthesis'?'Synthesis.':item.label;
-   if(!ok&&!item.clock&&text===item.label)ok=await playPhaseClip(defaultText);
    if(!ok){
     try{ok=await window.k478SpeakPhaseCloud?.(text);}catch{}
    }
