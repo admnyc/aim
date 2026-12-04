@@ -10,21 +10,23 @@
   margin-top: .3rem;
 }
 
-html body[data-nexus-mode="edia"] #materials-dialog #material-content-viewport#material-content-viewport {
+/* Override the regular lesson grid, including the mobile passage toolbar layout. */
+html body[data-nexus-mode="edia"] #lesson-panes #materials-dialog#materials-dialog
+#material-content-viewport#material-content-viewport:has(> #nexus-edia-workspace:not([hidden])) {
   display: block !important;
   min-width: 0 !important;
   padding: 0 !important;
   overflow: auto !important;
 }
 
-html body[data-nexus-mode="edia"] #material-content-viewport > :not(#nexus-edia-workspace),
+html body[data-nexus-mode="edia"] #lesson-panes #materials-dialog#materials-dialog
+#material-content-viewport#material-content-viewport:has(> #nexus-edia-workspace:not([hidden])) > :not(#nexus-edia-workspace),
 html body[data-nexus-mode="edia"] :is(#overview-views, #objective-actions-menu, #floating-workbook-pages) {
   display: none !important;
 }
 
 #nexus-edia-workspace {
   display: grid;
-  grid-area: 1 / 1 / -1 / -1;
   box-sizing: border-box;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;

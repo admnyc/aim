@@ -4096,7 +4096,7 @@ if(assessment||prior==='assessment'){for(const id of ['rows','material-phase-pro
 select.onchange=()=>api.change({mode:select.value,minutes:['assessment','dual'].includes(select.value)?45:30,elapsed:0,started:0});input.onchange=()=>api.change({minutes:Math.max(1,Math.min(180,Math.round(Number(input.value)||30))),elapsed:0,started:0});function action(a,b){const m=api.get();if(m.mode==='assessment'&&['start','pause','reset'].includes(a))return;if(a==='start'&&!m.started&&api.elapsed()<m.minutes*60+180)api.change({started:Date.now()});if(a==='pause')api.change({elapsed:api.elapsed(),started:0});if(a==='reset')api.change({elapsed:0,started:0});if(a==='settings'){if(!dialog.open)dialog.showModal();window.installNexusModeSettings(dialog);}if(a==='standards')window.openAllLessonStandards?.(b);}
 for(const el of [field,panel])el.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>action(b.dataset.action,b));window.addEventListener('nexus-assessment-section',e=>{phase=Math.max(0,['summary','activity','practice','cooldown'].indexOf(e.detail));render();});window.addEventListener('nexus-mode-change',render);for(const id of ['course-select','unit-select'])$(id).addEventListener('change',()=>{phase=0;render();});setInterval(render,500);render();})();
 </script>
-<link rel="stylesheet" href="./assets/edia-mode.css?v=edia-layout-2">
+<link rel="stylesheet" href="./assets/edia-mode.css?v=edia-layout-3">
 <script src="./assets/edia-mode.js?v=edia-layout-2"></script>
 <style id="assessment-standards-split">
 body[data-nexus-mode=assessment] #material-content-viewport[data-assessment-standards-open] #nexus-assessment-page{right:42%!important;width:auto!important;min-width:0!important;overflow-wrap:anywhere}
