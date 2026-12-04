@@ -16,7 +16,8 @@ html body[data-nexus-mode="edia"] #material-content-viewport {
   padding: 0 !important;
 }
 
-html body[data-nexus-mode="edia"] #material-content-viewport > :not(#nexus-edia-page),
+html body[data-nexus-mode="edia"] #material-content-viewport > :not(#nexus-edia-page, #nexus-overview-framing:has(> #lesson-standard-popout:not([hidden]))),
+html body[data-nexus-mode="edia"] #nexus-overview-framing > :not(#lesson-standard-popout),
 html body[data-nexus-mode="edia"] :is(#overview-views, #objective-actions-menu, #floating-workbook-pages) {
   display: none !important;
 }
@@ -79,4 +80,64 @@ html body[data-nexus-mode="edia"] :is(#overview-views, #objective-actions-menu, 
 
 .nexus-edia-actions a {
   font-weight: 700;
+}
+
+#lesson-standard-popout .edia-standard-scope {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+  padding: .6rem .85rem;
+  font-size: .85em;
+}
+
+#lesson-standard-popout .edia-standard-scope[hidden] {
+  display: none;
+}
+
+#lesson-standard-popout .edia-standard-scope select {
+  max-width: 100%;
+  min-height: 36px;
+  padding: .2rem;
+  font: inherit;
+}
+
+html body[data-nexus-mode="edia"] #materials-dialog #nexus-overview-framing:has(> #lesson-standard-popout:not([hidden])) {
+  display: block !important;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: auto;
+}
+
+html body[data-nexus-mode="edia"] #nexus-overview-framing > #lesson-standard-popout {
+  min-width: 0 !important;
+}
+
+@media (min-width: 721px) {
+  html body[data-nexus-mode="edia"] #material-content-viewport:has(> #nexus-overview-framing > #lesson-standard-popout:not([hidden])) > #nexus-edia-page {
+    right: 44%;
+  }
+
+  html body[data-nexus-mode="edia"] #materials-dialog #nexus-overview-framing:has(> #lesson-standard-popout:not([hidden])) {
+    position: absolute !important;
+    inset: 0 0 0 56% !important;
+    width: auto !important;
+    height: auto !important;
+  }
+}
+
+@media (max-width: 720px) {
+  html body[data-nexus-mode="edia"] #materials-dialog #material-content-viewport:has(> #nexus-overview-framing > #lesson-standard-popout:not([hidden])) {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  html body[data-nexus-mode="edia"] #material-content-viewport:has(> #nexus-overview-framing > #lesson-standard-popout:not([hidden])) > #nexus-edia-page,
+  html body[data-nexus-mode="edia"] #materials-dialog #nexus-overview-framing:has(> #lesson-standard-popout:not([hidden])) {
+    position: relative !important;
+    inset: auto !important;
+    width: auto !important;
+    height: auto !important;
+  }
 }

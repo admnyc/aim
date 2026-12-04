@@ -1680,11 +1680,35 @@ html body #objective-label .standards-popup-trigger{display:inline-flex!importan
 #lesson-standard-popout .standard-entry strong{display:block;margin-bottom:3px}
 </style>
 <script id="all-lesson-standards-popout">
-function openAllLessonStandards(trigger){
- const context=window.getCurrentLessonStandards?.()||{course:'Lesson',categories:{}};
+function renderLessonStandards(panel){
+ const isEdia=document.body.dataset.nexusMode==='edia';
+ panel.toggleAttribute('data-edia-standards',isEdia);
+ let scope=panel.querySelector('[data-edia-standard-scope]');
+ if(isEdia&&!scope){
+  const label=document.createElement('label');
+  label.className='edia-standard-scope';
+  label.textContent='Show standards for ';
+  scope=document.createElement('select');
+  scope.setAttribute('data-edia-standard-scope','');
+  scope.add(new Option('Selected lesson','lesson'));
+  scope.add(new Option('Selected unit','unit'));
+  scope.onchange=()=>renderLessonStandards(panel);
+  label.append(scope);
+  panel.querySelector('.standard-handle').after(label);
+ }
+ if(scope)scope.parentElement.hidden=!isEdia;
+ const byUnit=isEdia&&scope.value==='unit';
+ let context=window.getCurrentLessonStandards?.()||{course:'Lesson',categories:{}};
+ if(isEdia){
+  const unit=window.nexusModeAPI.unit();
+  const lesson=document.getElementById('lesson-select').value;
+  const course=unit.course+' · Unit '+unit.number;
+  context=byUnit?{course,categories:{Addressing:unit.codes}}:
+   {...context,course:course+(lesson?' · Lesson '+lesson:'')};
+ }
  const categories=context.categories;
- openLessonStandard('Lesson standards',trigger);
- const panel=document.getElementById('lesson-standard-popout'),content=panel.querySelector('.standard-description');content.replaceChildren();
+ const content=panel.querySelector('.standard-description');
+ content.replaceChildren();
  panel.querySelector('#floating-standard-title').textContent=context.course+' Standards';
  let count=0;
  for(const category of ['Building On','Addressing','Building Toward']){
@@ -1693,13 +1717,43 @@ function openAllLessonStandards(trigger){
   for(const code of codes){const entry=document.createElement('div');entry.className='standard-entry';const title=document.createElement('strong');title.append(linkedStandardCode(code));const description=document.createElement('span');description.textContent=STANDARD_DESCRIPTIONS[code]||'Description unavailable for this standard.';entry.append(title,description);section.append(entry);count++;}
   content.append(section);
  }
- if(!count)content.textContent='No standards are listed for this lesson.';
+ if(!count)content.textContent='No standards are listed for this '+(byUnit?'unit':'lesson')+'.';
  panel.scrollTop=0;
+}
+function openAllLessonStandards(trigger){
+ openLessonStandard('Lesson standards',trigger);
+ const panel=document.getElementById('lesson-standard-popout');
+ const scope=panel.querySelector('[data-edia-standard-scope]');
+ if(scope&&trigger?.matches('.objective-standard-code'))scope.value='lesson';
+ renderLessonStandards(panel);
+ if(panel.hasAttribute('data-edia-standards')){
+  window.dockNexusLessonPopout?.(panel);
+  window.revealNexusLessonPopout?.(panel);
+  return;
+ }
  const pane=document.getElementById('materials-dialog')?.getBoundingClientRect();
  const anchor=window.learningInfoPopoutAnchor?.();
  if(anchor){let left=anchor.left;if(anchor.right-left<240)left=Math.max(anchor.minLeft,anchor.right-520);const width=Math.max(1,anchor.right-left);const top=Math.max(8,Math.min(anchor.top,anchor.bottom-100));panel.style.width=width+'px';panel.style.left=left+'px';panel.style.top=top+'px';panel.style.height=Math.max(100,anchor.bottom-top)+'px';panel.style.maxHeight=Math.max(100,anchor.bottom-top)+'px';}
  else panel.style.top=Math.max(8,Math.min(pane?.bottom||innerHeight,innerHeight)-panel.offsetHeight-12)+'px';
 }
+document.addEventListener('change',event=>{
+ if(!event.target.matches('#source-select,#course-select,#unit-select,#lesson-select'))return;
+ const panel=document.querySelector('#lesson-standard-popout[data-edia-standards]:not([hidden])');
+ if(!panel)return;
+ queueMicrotask(()=>{
+  if(document.body.dataset.nexusMode!=='edia')return;
+  renderLessonStandards(panel);
+  panel.hidden=false;
+  window.dockNexusLessonPopout?.(panel);
+ });
+},true);
+window.addEventListener('nexus-mode-change',()=>{
+ const panel=document.querySelector('#lesson-standard-popout[data-edia-standards]');
+ if(panel&&window.nexusModeAPI.get().mode!=='edia'){
+  panel.hidden=true;
+  panel.removeAttribute('data-edia-standards');
+ }
+});
 </script>
 <style id="dark-objective-light-characters">
 html body :is(#learning-header,#objective-side-slot) .header-objective-copy.header-objective-copy{background:var(--site-objective,#155381)!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important}

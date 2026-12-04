@@ -22,7 +22,8 @@
       <a href="https://edia.app/login" target="_blank" rel="noopener noreferrer">
         <img alt="" width="24" height="24"> Sign in to Edia ↗
       </a>
-      <button type="button">Edit topic</button>
+      <button type="button" data-edit-edia-topic>Edit topic</button>
+      <button type="button" data-open-edia-standards>Standards</button>
     </div>`;
   for (const image of page.querySelectorAll('img')) image.src = logo;
   viewport.append(page);
@@ -78,9 +79,13 @@
     try { localStorage.setItem(key, input.value.trim()); } catch {}
     render();
   });
-  page.querySelector('button').addEventListener('click', () => {
+  page.querySelector('[data-edit-edia-topic]').addEventListener('click', () => {
     document.getElementById('classroom-settings-toggle').click();
     input.focus();
+  });
+
+  page.querySelector('[data-open-edia-standards]').addEventListener('click', event => {
+    window.openAllLessonStandards?.(event.currentTarget);
   });
 
   window.addEventListener('nexus-mode-change', render);
