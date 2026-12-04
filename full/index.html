@@ -2364,15 +2364,52 @@ button.onclick=()=>{let dialog=document.getElementById('classroom-backup-dialog'
 
 <style id="phase-chime-style">#phase-chime-settings{position:fixed;right:65px;top:90px;width:270px;padding:14px;background:var(--site-surface,#fcfefd);border:2px solid var(--site-accent,#135e68);border-radius:9px;color:var(--site-ink,#043353);box-shadow:0 6px 20px #0003;z-index:100400;font:16px Arial}#phase-chime-settings[hidden]{display:none!important}#phase-chime-settings label{display:block;margin:10px 0}#phase-chime-settings button{padding:6px 9px;background:#e1f5ef;border:1px solid #135e68;border-radius:5px;color:#043353;cursor:pointer}#phase-chime-toggle{width:40px;height:44px;padding:5px;border:1px solid #6ccfbd;border-radius:6px;background:#e1f5ef;color:#043353;font-size:24px;cursor:pointer}</style>
 <script id="phase-chime-script">
-(()=>{let enabled=true,voice=true,voiceURI='',ctx,activated=false,pendingAnnouncement=null;try{const v=JSON.parse(localStorage.getItem('k478-phase-chime-v1')||'null');if(v){enabled=v.enabled!==false;voice=!!v.voice;voiceURI=v.voiceURI||'';}}catch(e){}
+(()=>{let enabled=true,voice=true,voiceURI='',phaseVoice='device',ctx,activated=false,pendingAnnouncement=null;try{const v=JSON.parse(localStorage.getItem('k478-phase-chime-v1')||'null');if(v){enabled=v.enabled!==false;voice=!!v.voice;voiceURI=v.voiceURI||'';phaseVoice=['ryan','joe'].includes(v.phaseVoice)?v.phaseVoice:'device';}}catch(e){}
 try{if(localStorage.getItem('k478-phase-reminders-enabled-v1')!=='true'){voice=true;localStorage.setItem('k478-phase-reminders-enabled-v1','true');}}catch(e){}
 try{if(localStorage.getItem('k478-phase-voice-fix-v2')!=='true'){voice=true;localStorage.setItem('k478-phase-voice-fix-v2','true');}}catch(e){}
 try{if(localStorage.getItem('k478-phase-voice-fix-v3')!=='true'){voice=true;enabled=true;localStorage.setItem('k478-phase-voice-fix-v3','true');}}catch(e){}
 const embedded=new URLSearchParams(location.search).get('nexusWorkspace')==='assessment';let automatic=true;try{automatic=localStorage.getItem('nexus-auto-announcements-v1')!=='false';}catch(e){};const rail=document.getElementById('presentation-toolbar');if(!rail)return;const button=document.createElement('button');button.id='phase-chime-toggle';button.type='button';button.title='Lesson phase sound settings';button.setAttribute('aria-label',button.title);button.setAttribute('aria-expanded','false');rail.append(button);const panel=document.createElement('section');panel.id='phase-chime-settings';panel.hidden=true;panel.setAttribute('aria-label','Lesson phase sounds');panel.innerHTML='<strong>Lesson phase sounds</strong><p style="font-size:13px">Includes a synthesis reminder five minutes before Activity/Synthesis and Apply & Extend end.</p><label><input type="checkbox" data-enabled> Transition chime</label><label><input type="checkbox" data-voice> Automatic spoken announcements</label><label>Voice <select data-voice-picker aria-label="Announcement voice" style="width:100%;margin-top:5px"></select></label><button type="button" data-test>Test sound</button> <button type="button" data-close>Close</button>';document.body.append(panel);const on=panel.querySelector('[data-enabled]'),spoken=panel.querySelector('[data-voice]');on.checked=enabled;spoken.checked=automatic;
-function sync(){button.textContent=enabled?'🔔':'🔕';try{localStorage.setItem('k478-phase-chime-v1',JSON.stringify({enabled,voice,voiceURI}));}catch(e){}}
+function sync(){button.textContent=enabled?'🔔':'🔕';try{localStorage.setItem('k478-phase-chime-v1',JSON.stringify({enabled,voice,voiceURI,phaseVoice}));}catch(e){}}
 const picker=panel.querySelector('[data-voice-picker]');
-function loadVoices(){const voices=(window.speechSynthesis?.getVoices()||[]).filter(v=>/^en(?:[-_]|$)/i.test(v.lang));picker.replaceChildren(new Option('Device default',''));for(const v of voices)picker.add(new Option(v.name+' · '+v.lang,v.voiceURI));picker.value=voices.some(v=>v.voiceURI===voiceURI)?voiceURI:'';}
-picker.onchange=()=>{voiceURI=picker.value;sync();};if('speechSynthesis'in window){loadVoices();speechSynthesis.addEventListener('voiceschanged',loadVoices);}else{picker.add(new Option('Voice unavailable',''));picker.disabled=true;}
+const phaseVoiceField=document.createElement('label');
+phaseVoiceField.className='classroom-setting-field';
+phaseVoiceField.textContent='Lesson phase voice';
+const phaseVoicePicker=document.createElement('select');
+phaseVoiceField.append(phaseVoicePicker);
+function loadVoices(){
+ const voices=(window.speechSynthesis?.getVoices()||[]).filter(v=>/^en(?:[-_]|$)/i.test(v.lang));
+ const available=voices.some(v=>v.voiceURI===voiceURI);
+ picker.replaceChildren(new Option('Device default',''));
+ phaseVoicePicker.replaceChildren(
+  new Option('Device default (previous voice)','device'),
+  new Option('Ryan - American Male','ryan'),
+  new Option('Joe - American Male','joe')
+ );
+ if(voices.length){
+  const group=document.createElement('optgroup');
+  group.label='Device voices';
+  for(const voice of voices){
+   const label=voice.name+' · '+voice.lang;
+   picker.add(new Option(label,voice.voiceURI));
+   group.append(new Option(label,'device:'+voice.voiceURI));
+  }
+  phaseVoicePicker.append(group);
+ }
+ picker.value=available?voiceURI:'';
+ picker.disabled=!window.speechSynthesis;
+ phaseVoicePicker.value=phaseVoice==='device'&&available?'device:'+voiceURI:phaseVoice;
+}
+phaseVoicePicker.onchange=()=>{
+ const selected=phaseVoicePicker.value;
+ phaseVoice=selected==='ryan'||selected==='joe'?selected:'device';
+ if(phaseVoice==='device')voiceURI=selected.startsWith('device:')?selected.slice(7):'';
+ loadVoices();
+ sync();
+};
+picker.onchange=()=>{voiceURI=picker.value;phaseVoice='device';loadVoices();sync();};
+window.speechSynthesis?.addEventListener('voiceschanged',loadVoices);
+window.installNexusPhaseVoiceSettings=dialog=>{loadVoices();dialog.append(phaseVoiceField);};
+loadVoices();
 function unlock(){activated=true;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;ctx=ctx||new Audio();if(ctx.state==='suspended')ctx.resume();}catch(e){}}
 const queue=[],seen=new Set(),attempts=new Map();let playing=false;window.getNexusAutomaticAnnouncements=()=>automatic;window.setNexusAutomaticAnnouncements=value=>{automatic=!!value;try{localStorage.setItem('nexus-auto-announcements-v1',String(automatic));}catch(e){}if(!automatic){for(const item of queue){seen.delete(item.key);window.k478PhaseEmitted?.delete(item.key);}queue.length=0;spoken.checked=false;try{window.speechSynthesis?.cancel();}catch(e){}}else{voice=true;spoken.checked=true;sync();activateAudio();}};window.addEventListener('storage',e=>{if(e.key==='nexus-auto-announcements-v1')automatic=e.newValue!=='false';});
 function already(key){try{return localStorage.getItem(key)==='1';}catch(e){return false;}}
@@ -2428,10 +2465,11 @@ window.installNexusChimeSettings=dialog=>{const field=document.createElement('la
   'First period begins in 5 minutes.': 'morning-5',
   'First period begins in 2 minutes.': 'morning-2'
  };
- function playPhaseClip(label){
+ function playPhaseClip(label,voice){
   const name=phaseClips[label];
   if(!name)return Promise.resolve(false);
-  const clip=new Audio(new URL('assets/phase-audio/'+name+'.mp3?voice=ryan',document.baseURI));
+  const file=voice==='joe'?'joe/'+name+'.mp3':name+'.mp3?voice=ryan';
+  const clip=new Audio(new URL('assets/phase-audio/'+file,document.baseURI));
   return new Promise(resolve=>{
    const timer=setTimeout(()=>{clip.pause();finish(false);},12000);
    const finish=ok=>{clearTimeout(timer);resolve(ok);};
@@ -2439,6 +2477,14 @@ window.installNexusChimeSettings=dialog=>{const field=document.createElement('la
    clip.onerror=()=>finish(false);
    clip.play().catch(()=>finish(false));
   });
+ }
+ async function playLessonAnnouncement(label,text){
+  const defaultText=label==='Synthesis'?'Synthesis.':label;
+  const selected=phaseVoice;
+  const standard=text===label;
+  if(standard&&selected!=='device'&&await playPhaseClip(defaultText,selected))return true;
+  if(await device(text))return true;
+  return standard&&selected==='device'&&await playPhaseClip(defaultText,'ryan');
  }
  async function drain(){
   if(playing||!activated)return;
@@ -2460,9 +2506,7 @@ window.installNexusChimeSettings=dialog=>{const field=document.createElement('la
    if(chimeDelay)await new Promise(resolve=>setTimeout(resolve,chimeDelay));
    if(!automatic&&!item.test&&!item.clock)return;
    const text=announcementText(item.label);
-   const defaultText=item.label==='Synthesis'?'Synthesis.':item.label;
-   let ok=text===item.label&&await playPhaseClip(defaultText);
-   if(!ok)ok=await device(text);
+   let ok=await playLessonAnnouncement(item.label,text);
    if(!ok){
     try{ok=await window.k478SpeakPhaseCloud?.(text);}catch{}
    }
@@ -2517,7 +2561,7 @@ html body dialog#classroom-settings-panel header button{width:34px!important;min
 <script id="unified-classroom-settings-script">
 (()=>{const rail=document.getElementById('presentation-toolbar');if(!rail)return;const toggle=document.createElement('button');toggle.id='classroom-settings-toggle';toggle.type='button';toggle.textContent='⚙';toggle.title='Settings';toggle.setAttribute('aria-label','Settings');toggle.setAttribute('aria-expanded','false');rail.prepend(toggle);const dialog=document.createElement('dialog');dialog.id='classroom-settings-panel';dialog.setAttribute('aria-label','Classroom settings');document.body.append(dialog);
 function close(){dialog.close();toggle.setAttribute('aria-expanded','false');}
-function build(){dialog.replaceChildren();const header=document.createElement('header'),title=document.createElement('span'),x=document.createElement('button');title.textContent='Settings';x.type='button';x.textContent='×';x.setAttribute('aria-label','Close settings');x.onclick=close;header.append(title,x);dialog.append(header);window.installNexusModeSettings?.(dialog);{const field=document.createElement('label');field.className='classroom-setting-field';const check=document.createElement('input');check.type='checkbox';check.checked=window.getNexusAutomaticAnnouncements?.()!==false;check.onchange=()=>window.setNexusAutomaticAnnouncements?.(check.checked);field.append(check,document.createTextNode(' Automatic spoken announcements'));dialog.append(field);const morningField=document.createElement('label');morningField.className='classroom-setting-field';const morningCheck=document.createElement('input');morningCheck.type='checkbox';morningCheck.checked=window.getNexusMorningAnnouncements?.()===true;morningCheck.onchange=()=>window.setNexusMorningAnnouncements?.(morningCheck.checked);morningField.append(morningCheck,document.createTextNode(' Morning countdown announcements (30, 15, 10, 5, 2 min)'));dialog.append(morningField);const test=document.createElement('select');test.setAttribute('aria-label','Test announcement');for(const label of ['Lesson Overview','Activity','Synthesis','Application','Lesson Closure','Passing time.','Assessment Overview. Read the directions and begin working.','Independent Assessment. Work independently.','Continue Assessment and Review. Check your reasoning.','Final Review and Submission. Five minutes remaining.',...[30,15,10,5,2].map(n=>'First period begins in '+n+' minutes.')])test.add(new Option(label,label));const play=document.createElement('button');play.type='button';play.textContent='Test announcement';play.onclick=()=>window.testNexusAnnouncement?.(test.value);dialog.append(test,play);window.installNexusChimeSettings?.(dialog);window.installNexusAnnouncementEditor?.(dialog);}const tickerField=document.createElement('label');tickerField.className='classroom-setting-field';const tickerCheck=document.createElement('input');tickerCheck.type='checkbox';tickerCheck.checked=document.documentElement.dataset.headlinesHidden!=='true';tickerCheck.onchange=()=>{document.documentElement.dataset.headlinesHidden=String(!tickerCheck.checked);try{localStorage.setItem('k478-headlines-hidden',String(!tickerCheck.checked));}catch(e){}};tickerField.classList.add('headline-master-option');tickerField.append(tickerCheck,document.createTextNode(' Show Headlines'));dialog.append(tickerField);{const field=document.createElement('label');field.className='classroom-setting-field';field.textContent='Learning prompt text font';const picker=document.createElement('select');for(const [value,label] of [["courier", "Courier New"], ["bookantiqua", "Book Antiqua"], ["arialnovacond", "Arial Nova Cond Light"], ["seaforddisplay", "Seaford Display"], ["seaford", "Seaford"], ["david", "David"], ["timesnewroman", "Times New Roman"], ["aptosnarrow", "Aptos Narrow"], ["arial", "Arial Bold"], ["verdana", "Verdana"], ["tahoma", "Tahoma"]])picker.add(new Option(label,value));picker.value=window.getNexusPromptFont?.()||'arialnovacond';picker.onchange=()=>window.setNexusPromptFont?.(picker.value);field.append(picker);dialog.insertBefore(field,tickerField);}window.installLessonHeaderSettings?.(dialog);window.installHeadlineCategoryOptions?.(dialog,tickerField);
+function build(){dialog.replaceChildren();const header=document.createElement('header'),title=document.createElement('span'),x=document.createElement('button');title.textContent='Settings';x.type='button';x.textContent='×';x.setAttribute('aria-label','Close settings');x.onclick=close;header.append(title,x);dialog.append(header);window.installNexusModeSettings?.(dialog);{const field=document.createElement('label');field.className='classroom-setting-field';const check=document.createElement('input');check.type='checkbox';check.checked=window.getNexusAutomaticAnnouncements?.()!==false;check.onchange=()=>window.setNexusAutomaticAnnouncements?.(check.checked);field.append(check,document.createTextNode(' Automatic spoken announcements'));dialog.append(field);const morningField=document.createElement('label');morningField.className='classroom-setting-field';const morningCheck=document.createElement('input');morningCheck.type='checkbox';morningCheck.checked=window.getNexusMorningAnnouncements?.()===true;morningCheck.onchange=()=>window.setNexusMorningAnnouncements?.(morningCheck.checked);morningField.append(morningCheck,document.createTextNode(' Morning countdown announcements (30, 15, 10, 5, 2 min)'));dialog.append(morningField);window.installNexusPhaseVoiceSettings?.(dialog);const test=document.createElement('select');test.setAttribute('aria-label','Test announcement');for(const label of ['Lesson Overview','Activity','Synthesis','Application','Lesson Closure','Passing time.','Assessment Overview. Read the directions and begin working.','Independent Assessment. Work independently.','Continue Assessment and Review. Check your reasoning.','Final Review and Submission. Five minutes remaining.',...[30,15,10,5,2].map(n=>'First period begins in '+n+' minutes.')])test.add(new Option(label,label));const play=document.createElement('button');play.type='button';play.textContent='Test announcement';play.onclick=()=>window.testNexusAnnouncement?.(test.value);dialog.append(test,play);window.installNexusChimeSettings?.(dialog);window.installNexusAnnouncementEditor?.(dialog);}const tickerField=document.createElement('label');tickerField.className='classroom-setting-field';const tickerCheck=document.createElement('input');tickerCheck.type='checkbox';tickerCheck.checked=document.documentElement.dataset.headlinesHidden!=='true';tickerCheck.onchange=()=>{document.documentElement.dataset.headlinesHidden=String(!tickerCheck.checked);try{localStorage.setItem('k478-headlines-hidden',String(!tickerCheck.checked));}catch(e){}};tickerField.classList.add('headline-master-option');tickerField.append(tickerCheck,document.createTextNode(' Show Headlines'));dialog.append(tickerField);{const field=document.createElement('label');field.className='classroom-setting-field';field.textContent='Learning prompt text font';const picker=document.createElement('select');for(const [value,label] of [["courier", "Courier New"], ["bookantiqua", "Book Antiqua"], ["arialnovacond", "Arial Nova Cond Light"], ["seaforddisplay", "Seaford Display"], ["seaford", "Seaford"], ["david", "David"], ["timesnewroman", "Times New Roman"], ["aptosnarrow", "Aptos Narrow"], ["arial", "Arial Bold"], ["verdana", "Verdana"], ["tahoma", "Tahoma"]])picker.add(new Option(label,value));picker.value=window.getNexusPromptFont?.()||'arialnovacond';picker.onchange=()=>window.setNexusPromptFont?.(picker.value);field.append(picker);dialog.insertBefore(field,tickerField);}window.installLessonHeaderSettings?.(dialog);window.installHeadlineCategoryOptions?.(dialog,tickerField);
 
 for(const [id,label]of [['lesson-font-picker','Font'],['lesson-size-picker','Text size'],['lesson-line-spacing','Line spacing'],['lesson-paragraph-spacing','Paragraph spacing'],['website-theme-picker','Website theme']]){let original=document.getElementById(id);if(!original&&id==='lesson-font-picker')original=document.querySelector('#rail-font-menu [data-popout-font-picker]');if(!original)continue;const field=document.createElement('label');field.className='classroom-setting-field';field.textContent=label;const select=document.createElement('select');select.setAttribute('aria-label',label);for(const option of original.options)select.add(new Option(option.text,option.value));select.value=original.value;select.onchange=()=>{original.value=select.value;original.dispatchEvent(new Event('change',{bubbles:true}));};field.append(select);dialog.append(field);}
 const readerPanel=document.getElementById('read-aloud-panel'),readerSource=readerPanel?.querySelector('select[aria-label="Speech source"]'),readerPass=readerPanel?.querySelector('input[aria-label="Reader passcode, not your ElevenLabs API key"]');if(readerSource){const field=document.createElement('label');field.className='classroom-setting-field';field.textContent='Speech source';const picker=document.createElement('select');picker.setAttribute('aria-label','Speech source');for(const option of readerSource.options)picker.add(new Option(option.textContent,option.value));picker.value=readerSource.value;field.append(picker);dialog.append(field);const passField=document.createElement('label');passField.className='classroom-setting-field';passField.textContent='Reader passcode';const password=document.createElement('input');password.type='password';password.autocomplete='off';password.placeholder='Your READER_ACCESS_CODE';password.setAttribute('aria-label','Reader passcode');password.value=readerPass?.value||'';password.oninput=()=>{if(readerPass){readerPass.value=password.value;readerPass.dispatchEvent(new Event('input',{bubbles:true}));}};passField.append(password);dialog.append(passField);const saveReaderCode=document.createElement('button');saveReaderCode.type='button';saveReaderCode.textContent='Save & check passcode';const saveReaderStatus=document.createElement('small');saveReaderStatus.setAttribute('role','status');passField.append(saveReaderCode,saveReaderStatus);const testVoice=document.createElement('button');testVoice.type='button';testVoice.textContent='Test ElevenLabs Voice';const testStatus=document.createElement('small');testStatus.setAttribute('role','status');testStatus.style.display='block';passField.append(testVoice,testStatus);testVoice.onclick=()=>window.testClassroomElevenLabs?.(testVoice,testStatus);password.addEventListener('input',()=>saveReaderStatus.textContent='');saveReaderCode.onclick=async()=>{saveReaderCode.disabled=true;saveReaderStatus.textContent='Checking…';try{await window.verifyClassroomReaderPasscode(password.value);password.value=readerPass.value;saveReaderStatus.textContent='Saved and verified until midnight (New York time).' ;}catch(e){saveReaderStatus.textContent=e.message||'Unable to check passcode.';}finally{saveReaderCode.disabled=false;}};password.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveReaderCode.click();}});
