@@ -48,9 +48,18 @@
     const { text, mapping } = window.buildClassroomSpeech(card);
     if (!mapping.length) return [];
     if (mode === 'card') return [{ text, mapping }];
-    const groups = mode === 'line' ? renderedLines(mapping) : sentences(text).map(({ index, segment }) =>
-      mapping.filter(entry => entry.at >= index && entry.at < index + segment.length)
-    );
+    let groups;
+    if (mode === 'paragraph') {
+      groups = Array.from(card.querySelectorAll('p'), paragraph =>
+        mapping.filter(entry => paragraph.contains(entry.node))
+      );
+    } else if (mode === 'line') {
+      groups = renderedLines(mapping);
+    } else {
+      groups = sentences(text).map(({ index, segment }) =>
+        mapping.filter(entry => entry.at >= index && entry.at < index + segment.length)
+      );
+    }
     return groups.filter(words => words.length).map(words => {
       const start = words[0].at;
       return {

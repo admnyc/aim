@@ -2948,7 +2948,7 @@ function install(){let doc;try{doc=frame.contentDocument;if(!doc?.body)return;}c
 (()=>{
 const source=document.getElementById('material-frame');
 if(!source)return;
-let panel,stage,steps=[],position=-1,timer,playing=false,stepRun=0,passageFinished=false;
+let panel,stage,steps=[],paragraphSteps=[],position=-1,timer,playing=false,stepRun=0,passageFinished=false;
 let narration=true,readingMode='auto',clearClickSelection;
 try{narration=localStorage.getItem('k478-animation-narration')!=='false';}catch(e){}
 const voice='ryan';
@@ -3008,16 +3008,17 @@ function render(){
  if(position<steps.length-1)passageFinished=false;
  clearClickSelection();
  stage.replaceChildren();
- const visibleSteps=automatic?steps.slice(0,position+1):steps;
+ const clickSteps=readingMode==='paragraph'?paragraphSteps:steps;
+ const visibleSteps=automatic?steps.slice(0,position+1):clickSteps;
  visibleSteps.forEach((node,i)=>{
   const section=document.createElement('div');
   section.className='animation-step'+(automatic&&i===position?' current':'');
-  if(!automatic){
+  section.append(node.cloneNode(true));
+  if(!automatic&&(readingMode!=='paragraph'||section.querySelector('p'))){
    section.tabIndex=0;
    section.setAttribute('aria-label','Passage card '+(i+1));
    section.setAttribute('aria-describedby','passage-click-instructions');
   }
-  section.append(node.cloneNode(true));
   stage.append(section);
  });
  setStatus('');
@@ -3046,7 +3047,7 @@ function preserveAnimationMath(copy,doc){
  }
 }
 window.preserveLessonDiagramMath=preserveAnimationMath;
-function open(card,doc){readingMode='auto';passageFinished=false;if(!card)card=doc.querySelector('.im-c-math-content,.lesson,main')||doc.body;stop();if(!panel){panel=document.createElement('section');panel.id='passage-animation-panel';panel.setAttribute('aria-label','Passage animation');panel.innerHTML='<header><strong>Animated passage</strong><div class="passage-reading-controls"><select data-reading-mode aria-label="Reading mode" title="Reading mode"><option value="auto">Card · Auto</option><option value="card">Card · Click</option><option value="line">Line · Click</option><option value="sentence">Sentence · Click</option></select><button type="button" data-stop-reading disabled hidden>Stop reading</button></div><button type="button" data-narration title="Read animation steps aloud" aria-label="Read animation steps aloud">🔊</button><button type="button" data-close aria-label="Close passage animation">×</button></header><div class="animation-controls"><button type="button" data-play>▶</button><button type="button" data-back>←</button><button type="button" data-next>→</button><button type="button" data-reset>↺</button><label>Step duration <select aria-label="Seconds per animation step"><option value="1000" selected>1 s</option><option value="2000">2 s</option><option value="4000">4 s</option><option value="7000">7 s</option><option value="10000">10 s</option></select></label></div><p id="passage-click-instructions" hidden>Click or tap to read. With a keyboard, Tab to a card, use the arrow keys, and press Enter.</p><div class="animation-status" role="status"></div><div id="passage-animation-stage"></div>';document.body.append(panel);stage=panel.querySelector('#passage-animation-stage');const controls=panel.querySelector('.animation-controls');const duration=controls.querySelector('label');duration.firstChild.textContent='⏱ ';duration.title='Step duration';const durationSelect=duration.querySelector('select');durationSelect.title='Step duration';
+function open(card,doc){readingMode='auto';passageFinished=false;if(!card)card=doc.querySelector('.im-c-math-content,.lesson,main')||doc.body;stop();if(!panel){panel=document.createElement('section');panel.id='passage-animation-panel';panel.setAttribute('aria-label','Passage animation');panel.innerHTML='<header><strong>Animated passage</strong><div class="passage-reading-controls"><select data-reading-mode aria-label="Reading mode" title="Reading mode"><option value="auto">Card · Auto</option><option value="card">Card · Click</option><option value="paragraph">Paragraph · Click</option><option value="line">Line · Click</option><option value="sentence">Sentence · Click</option></select><button type="button" data-stop-reading disabled hidden>Stop reading</button></div><button type="button" data-narration title="Read animation steps aloud" aria-label="Read animation steps aloud">🔊</button><button type="button" data-close aria-label="Close passage animation">×</button></header><div class="animation-controls"><button type="button" data-play>▶</button><button type="button" data-back>←</button><button type="button" data-next>→</button><button type="button" data-reset>↺</button><label>Step duration <select aria-label="Seconds per animation step"><option value="1000" selected>1 s</option><option value="2000">2 s</option><option value="4000">4 s</option><option value="7000">7 s</option><option value="10000">10 s</option></select></label></div><p id="passage-click-instructions" hidden>Click or tap to read. With a keyboard, Tab to a card, use the arrow keys, and press Enter.</p><div class="animation-status" role="status"></div><div id="passage-animation-stage"></div>';document.body.append(panel);stage=panel.querySelector('#passage-animation-stage');const controls=panel.querySelector('.animation-controls');const duration=controls.querySelector('label');duration.firstChild.textContent='⏱ ';duration.title='Step duration';const durationSelect=duration.querySelector('select');durationSelect.title='Step duration';
 const modeSelect=panel.querySelector('[data-reading-mode]');
 clearClickSelection=window.installPassageClickReader(stage,{mode:()=>readingMode,voice,stop,setStatus,setReading:setClickReading});
 modeSelect.onchange=()=>{
@@ -3068,7 +3069,7 @@ panel.querySelector('header').insertBefore(controls,panel.querySelector('[data-c
  if(passageFinished){position=0;passageFinished=false;render();}
  else playCurrent();
 };panel.querySelector('[data-next]').onclick=()=>{stop();next();};panel.querySelector('[data-back]').onclick=()=>{stop();position=Math.max(0,position-1);render();};panel.querySelector('[data-reset]').onclick=()=>{stop();passageFinished=false;position=0;render();};durationSelect.onchange=()=>{if(playing&&!narration)playCurrent();};}
-panel.hidden=false;panel.style.setProperty('display','flex','important');const copy=card.cloneNode(true);preserveAnimationMath(copy,doc);copy.querySelectorAll('button,details.teacher-answers,.heading-controls-menu,script,style').forEach(n=>n.remove());const title=copy.querySelector('h1,h2,h3,h4')?.textContent.trim()||'Passage';copy.querySelectorAll('h1,h2,h3,h4').forEach(n=>n.remove());steps=Array.from(copy.querySelectorAll('p,li,figure,table,.im-c-figure')).filter(n=>!n.parentElement.closest('p,li,figure,table,.im-c-figure')&&(n.textContent.trim()||n.querySelector('img,svg')));if(!steps.length)steps=[copy];steps=steps.flatMap(node=>{
+panel.hidden=false;panel.style.setProperty('display','flex','important');const copy=card.cloneNode(true);preserveAnimationMath(copy,doc);copy.querySelectorAll('button,details.teacher-answers,.heading-controls-menu,script,style').forEach(n=>n.remove());const title=copy.querySelector('h1,h2,h3,h4')?.textContent.trim()||'Passage';copy.querySelectorAll('h1,h2,h3,h4').forEach(n=>n.remove());steps=Array.from(copy.querySelectorAll('p,li,figure,table,.im-c-figure')).filter(n=>!n.parentElement.closest('p,li,figure,table,.im-c-figure')&&(n.textContent.trim()||n.querySelector('img,svg')));if(!steps.length)steps=[copy];paragraphSteps=steps.map(node=>document.importNode(node,true));steps=steps.flatMap(node=>{
  if(!node.matches('p')||node.children.length||node.textContent.trim().length<160)return[node];
  const sentences=window.nexusPassageSentences(node.textContent.trim());
  if(sentences.length<2)return[node];
@@ -3105,10 +3106,10 @@ source.addEventListener('load',()=>{stop();if(panel){panel.hidden=true;panel.sty
 <style id="compact-animation-and-transition-bars">
 #passage-animation-panel [hidden],#passage-animation-panel .animation-status:empty{display:none!important}
 #passage-animation-panel header .passage-reading-controls{display:flex;align-items:center;gap:4px;min-width:0;max-width:100%}
-#passage-animation-panel header select[data-reading-mode]{width:126px;min-width:0;min-height:36px;cursor:pointer}
+#passage-animation-panel header select[data-reading-mode]{width:136px;min-width:0;min-height:36px;cursor:pointer}
 #passage-animation-panel header [data-stop-reading]{white-space:nowrap}
 #passage-click-instructions{margin:0;padding:2px 8px 6px;font:14px Arial}
-#passage-animation-panel:not([data-reading-mode="auto"]) .animation-step{cursor:pointer}
+#passage-animation-stage .animation-step[tabindex]{cursor:pointer}
 #passage-animation-stage .click-reading-card{outline:2px solid #9c6900;outline-offset:-2px}
 ::highlight(passage-reading-selection){background:#fff1aa;color:#102e35}
 #passage-animation-stage{padding:4px 8px 8px!important}
