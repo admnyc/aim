@@ -4357,10 +4357,11 @@ html body[data-nexus-mode=revision] #nexus-overview-framing>:not([data-lesson-do
 }
 #nexus-unit-revision-page[hidden]{display:none!important}
 #nexus-unit-revision-page .revision-sheet{
-  box-sizing:border-box;padding:clamp(8px,2.4cqh,22px) clamp(12px,2.2cqw,32px);
-  font:clamp(14px,min(2.8cqw,3.7cqh),24px)/1.25 Arial,sans-serif;
+  inline-size:100%;box-sizing:border-box;
+  padding:clamp(8px,2cqh,20px) clamp(12px,2cqw,28px);
+  font:var(--revision-text-size,clamp(.875rem,min(3.4cqw,4cqh),2.125rem))/1.25 Arial,sans-serif;
 }
-#nexus-unit-revision-page h1{margin:.1em 0 .32em;font-size:clamp(20px,1.45em,38px);line-height:1.1}
+#nexus-unit-revision-page h1{margin:.1em 0 .32em;font-size:clamp(20px,1.4em,46px);line-height:1.1}
 #nexus-unit-revision-page p{margin:.32em 0}
 #nexus-unit-revision-page ol{padding-inline-start:1.55em;margin:.4em 0 .5em}
 #nexus-unit-revision-page li{padding:.13em .35em;margin-block:.15em}
@@ -4386,6 +4387,7 @@ revisionPage.innerHTML=`<div class="revision-sheet"><p data-unit></p><h1 id="nex
   <p>Use your returned assessment. Record the problem number for each correction.</p>
   <p data-focus></p><ol></ol><button type="button">Unit Standards ▸</button></div>`;
 const revisionSteps=api.revisionPhases();
+const revisionTimerLabels=['Identify','Correct','Explain','Verify'];
 const revisionItems=revisionSteps.map(({title,direction})=>{
  const item=document.createElement('li'),label=document.createElement('strong');
  label.textContent=title;
@@ -4395,6 +4397,33 @@ const revisionItems=revisionSteps.map(({title,direction})=>{
 revisionPage.querySelector('ol').append(...revisionItems);
 revisionPage.querySelector('button').onclick=event=>window.openAllLessonStandards?.(event.currentTarget);
 $('material-content-viewport').append(revisionPage);
+const revisionSheet=revisionPage.querySelector('.revision-sheet');
+let revisionFitFrame=0;
+function fitRevisionText(){
+ if(revisionFitFrame)return;
+ revisionFitFrame=requestAnimationFrame(()=>{
+  revisionFitFrame=0;
+  const {clientWidth:width,clientHeight:height}=revisionPage;
+  if(revisionPage.hidden||!width||!height)return;
+
+  // Fit the actual wrapped content while keeping a readable minimum.
+  const rootFont=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+  let smallest=Math.round(rootFont*.875*4);
+  let largest=Math.max(smallest,Math.floor(Math.min(width*.045,rootFont*2.125)*4));
+  let best=smallest;
+  while(smallest<=largest){
+   const size=Math.floor((smallest+largest)/2);
+   revisionSheet.style.setProperty('--revision-text-size',size/4+'px');
+   if(revisionSheet.getBoundingClientRect().height<=height+0.5){
+    best=size;
+    smallest=size+1;
+   }else largest=size-1;
+  }
+  revisionSheet.style.setProperty('--revision-text-size',best/4+'px');
+ });
+}
+new ResizeObserver(fitRevisionText).observe(revisionPage);
+document.fonts.ready.then(fitRevisionText);
 function showRevisionStep(index){
  revisionItems.forEach((item,i)=>{
   if(i===index)item.setAttribute('aria-current','step');
@@ -4405,9 +4434,12 @@ function renderRevision(){
  const unit=api.unit(), title=unit.course+' · Unit '+unit.number+' · End-of-Unit Assessment Revision';
  const context=unit.course+' · Unit '+unit.number+' · '+unit.title;
  const unitLabel=revisionPage.querySelector('[data-unit]'),focus=revisionPage.querySelector('[data-focus]');
- if(unitLabel.textContent!==context)unitLabel.textContent=context;
  const focusText=unit.revisionFocus?'In this unit, you learned to '+unit.revisionFocus+'.':'';
- if(focus.textContent!==focusText)focus.textContent=focusText;
+ if(unitLabel.textContent!==context||focus.textContent!==focusText){
+  unitLabel.textContent=context;
+  focus.textContent=focusText;
+  fitRevisionText();
+ }
  focus.hidden=!focusText;
  if($('material-title').textContent!==title)$('material-title').textContent=title;
 }
@@ -4415,7 +4447,7 @@ const names=['Assessment Overview','Independent Assessment','Continue Assessment
 function render(){const m=api.get(),assessment=m.mode==='assessment',revision=m.mode==='revision';document.body.dataset.nexusMode=m.mode;select.value=m.mode;if(document.activeElement!==input)input.value=m.minutes;field.querySelector('label').hidden=m.mode!=='demo';field.querySelector('#nexus-mode-controls').hidden=m.mode!=='demo';panel.hidden=!assessment;revisionPage.hidden=!revision;
 if(assessment){const u=api.unit(),objective='Students will demonstrate proficiency in '+(u.title||'the unit concepts').replace(/^Unit\s+\d+\s*[:—–-]\s*/i,'').replace(/\.$/,'')+'.';if(prior!=='assessment'){saved=$('objective-text').textContent;savedTitle=$('material-title').textContent;}if($('objective-text').textContent!==objective)$('objective-text').textContent=objective;const title=u.course+' · Unit '+u.number+' · End-of-Unit Assessment';if($('material-title').textContent!==title)$('material-title').textContent=title;panel.querySelector('[data-course]').textContent=u.course+' · Unit '+u.number+' · '+u.title;panel.querySelector('[data-date]').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',year:'numeric',timeZone:'America/New_York'});panel.querySelector('[data-phase]').textContent=names[phase];panel.querySelector('[data-directions]').textContent=directions[phase];const bell=api.bell();phase=Math.max(0,bell.phase);panel.querySelector('[data-phase]').textContent=names[phase];panel.querySelector('[data-directions]').textContent=directions[phase];panel.querySelector('.assessment-clock').textContent=fmt(Math.round(bell.remaining));panel.querySelector('[data-status]').textContent=bell.status;panel.querySelector('.assessment-fill').style.width=Math.min(100,100*bell.elapsed/bell.total)+'%';panel.querySelectorAll('[data-action="start"],[data-action="pause"],[data-action="reset"]').forEach(b=>b.hidden=true);}else if(prior==='assessment'){$('objective-text').textContent=saved;$('material-title').textContent=savedTitle;$('lesson-select').dispatchEvent(new Event('change'));}
 if(assessment||revision||['assessment','revision'].includes(prior)){
- const labels=assessment?names:revision?revisionSteps.map(step=>step.title):regular;
+ const labels=assessment?names:revision?revisionTimerLabels:regular;
  for(const id of ['rows','material-phase-progress']){
   $(id)?.querySelectorAll('.phase-card-toggle').forEach((button,i)=>{
    if(!labels[i])return;
