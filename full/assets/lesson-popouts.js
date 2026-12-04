@@ -110,7 +110,7 @@
   function dock(panel) {
     const column = document.getElementById('nexus-overview-framing');
     if (!panel || !column || !isLessonPopout(panel)) return false;
-    if (panel.id === 'lesson-standard-popout' && panel.hasAttribute('data-edia-standards')) return true;
+    if (panel.id === 'lesson-standard-popout' && panel.matches('[data-edia-standards],[data-revision-standards]')) return true;
     if (panel.id === 'ahaboard-lesson-popout' && panel.dataset.popoutPlacement === 'pane3') return true;
     if (panel.matches(expanded)) {
       panel.removeAttribute('data-lesson-dock');
