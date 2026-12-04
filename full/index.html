@@ -4336,13 +4336,13 @@ body[data-nexus-mode=revision] #material-content-viewport{
   position:relative!important;
 }
 body[data-nexus-mode=revision] #material-content-viewport:has(>#nexus-overview-framing>[data-lesson-dock]:not([hidden],dialog:not([open]))){
-  --revision-passage-width:calc(100% * var(--lesson-passage-share,.56));
+  --revision-passage-width:calc(100% * var(--revision-split-share,.5));
 }
 html body[data-nexus-mode=revision] #materials-dialog#materials-dialog #material-content-viewport#material-content-viewport>:not(#nexus-unit-revision-page,#nexus-overview-framing,#pane-ink-canvas,#nexus-prompt-divider){
   display:none!important;
 }
-html body[data-nexus-mode=revision] #materials-dialog#materials-dialog #material-content-viewport>#nexus-overview-framing#nexus-overview-framing{
-  position:absolute!important;inset:0 0 0 auto!important;
+html body[data-nexus-mode=revision] #materials-dialog#materials-dialog #material-content-viewport#material-content-viewport>#nexus-overview-framing#nexus-overview-framing{
+  position:absolute!important;grid-area:auto!important;inset:0 0 0 auto!important;
   inline-size:calc(100% - var(--revision-passage-width,100%))!important;
   border-inline-start:1px solid var(--site-border,#a8bfd4);
 }
@@ -4692,7 +4692,7 @@ html body #materials-dialog #material-content-viewport.nexus-empty-prompt-column
 html body #materials-dialog #material-content-viewport.nexus-empty-prompt-column>#nexus-overview-framing{display:none!important;}
 html body #materials-dialog #material-content-viewport.nexus-empty-prompt-column>#pane-ink-canvas{width:100%!important;}
 html body #materials-dialog #material-content-viewport.nexus-empty-prompt-column.has-passage-control-rail>#pane-ink-canvas{width:calc(100% - 50px)!important;}
-</style><script id="nexus-prompt-divider-script" src="./assets/prompt-divider.js"></script><style id="nexus-column-containment-repair">
+</style><script id="nexus-prompt-divider-script" src="./assets/prompt-divider.js?v=revision-even-split"></script><style id="nexus-column-containment-repair">
 html body #materials-dialog #material-content-viewport#material-content-viewport{min-width:0!important;max-width:100%!important;overflow:hidden!important;box-sizing:border-box!important}
 html body #materials-dialog #material-content-viewport#material-content-viewport>#nexus-overview-framing#nexus-overview-framing{grid-template-columns:minmax(0,1fr)!important;min-width:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important}
 html body #nexus-overview-framing#nexus-overview-framing > :not([data-framing-expanded]):not([data-lesson-popout-expanded]){min-width:0!important;max-width:100%!important;box-sizing:border-box!important;overflow-wrap:anywhere!important}

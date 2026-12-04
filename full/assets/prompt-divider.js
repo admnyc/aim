@@ -6,7 +6,9 @@
   const divider = document.createElement('div');
   const clamp = value => Math.max(.25, Math.min(.75, value));
   const defaultShare = 1.2 / 2.2;
+  const isRevision = () => document.body.dataset.nexusMode === 'revision';
   let share = null;
+  let revisionShare = null;
   let drag = null;
   let lastTap = 0;
   let scheduled = false;
@@ -39,7 +41,25 @@
       if (value === null) viewport.style.removeProperty(property);
       else viewport.style.setProperty(property, value);
     }
-    divider.setAttribute('aria-valuenow', String(Math.round((share ?? defaultShare) * 100)));
+  }
+
+  function currentShare() {
+    return isRevision() ? (revisionShare ?? .5) : (share ?? defaultShare);
+  }
+
+  function setRevisionShare(value) {
+    revisionShare = value;
+    if (value === null) viewport.style.removeProperty('--revision-split-share');
+    else viewport.style.setProperty('--revision-split-share', String(value));
+  }
+
+  function resize(value) {
+    if (isRevision()) setRevisionShare(value);
+    else {
+      share = value;
+      apply();
+    }
+    schedule();
   }
 
   function save() {
@@ -50,10 +70,8 @@
   }
 
   function reset() {
-    share = null;
-    apply();
-    save();
-    schedule();
+    resize(null);
+    if (!isRevision()) save();
   }
 
   function sync() {
@@ -62,6 +80,13 @@
       const style = getComputedStyle(card);
       return style.display !== 'none' && style.position !== 'fixed';
     });
+    if ((!occupied || !isRevision()) && revisionShare !== null) setRevisionShare(null);
+    const dividerValue = String(Math.round(currentShare() * 100));
+    if (divider.getAttribute('aria-valuenow') !== dividerValue) divider.setAttribute('aria-valuenow', dividerValue);
+    const controls = isRevision()
+      ? 'nexus-unit-revision-page nexus-overview-framing'
+      : 'material-frame nexus-overview-framing';
+    if (divider.getAttribute('aria-controls') !== controls) divider.setAttribute('aria-controls', controls);
     viewport.classList.toggle('nexus-empty-prompt-column', !occupied);
     const area = viewport.getBoundingClientRect();
     const column = prompts?.getBoundingClientRect();
@@ -84,24 +109,23 @@
     if (event.button !== 0 || drag) return;
     event.preventDefault();
     divider.focus({preventScroll:true});
-    drag = {id:event.pointerId, x:event.clientX, moved:false};
+    drag = {id:event.pointerId, x:event.clientX, revision:isRevision(), moved:false};
     try { divider.setPointerCapture(event.pointerId); } catch {}
   });
   window.addEventListener('pointermove', event => {
-    if (drag?.id !== event.pointerId) return;
+    if (drag?.id !== event.pointerId || drag.revision !== isRevision() || divider.hidden) return;
     if (Math.abs(event.clientX - drag.x) > 4) drag.moved = true;
     if (!drag.moved) return;
     const area = viewport.getBoundingClientRect();
     const rail = document.getElementById('passage-control-rail');
     const railWidth = viewport.classList.contains('has-passage-control-rail') ? rail?.offsetWidth || 0 : 0;
-    share = clamp((event.clientX - area.left - railWidth) / Math.max(1, area.width - railWidth));
-    apply();
-    schedule();
+    resize(clamp((event.clientX - area.left - railWidth) / Math.max(1, area.width - railWidth)));
   });
   function finish(event) {
     if (drag?.id !== event.pointerId) return;
-    if (drag.moved) save();
-    else if (event.type === 'pointerup' && event.pointerType === 'touch') {
+    if (drag.moved) {
+      if (!drag.revision) save();
+    } else if (event.type === 'pointerup' && event.pointerType === 'touch') {
       const now = Date.now();
       if (now - lastTap < 350) { reset(); lastTap = 0; }
       else lastTap = now;
@@ -115,10 +139,8 @@
     if (!['ArrowLeft', 'ArrowRight', 'Home'].includes(event.key)) return;
     event.preventDefault();
     if (event.key === 'Home') { reset(); return; }
-    share = clamp((share ?? defaultShare) + (event.key === 'ArrowLeft' ? -.025 : .025));
-    apply();
-    save();
-    schedule();
+    resize(clamp(currentShare() + (event.key === 'ArrowLeft' ? -.025 : .025)));
+    if (!isRevision()) save();
   });
 
   const sizeObserver = new ResizeObserver(schedule);
@@ -139,6 +161,7 @@
     childList:true, subtree:true, attributes:true,
     attributeFilter:['hidden', 'class', 'open', 'aria-hidden'],
   });
+  window.addEventListener('nexus-mode-change', schedule);
   watchPrompts();
   apply();
   schedule();
