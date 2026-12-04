@@ -2364,12 +2364,12 @@ button.onclick=()=>{let dialog=document.getElementById('classroom-backup-dialog'
 
 <style id="phase-chime-style">#phase-chime-settings{position:fixed;right:65px;top:90px;width:270px;padding:14px;background:var(--site-surface,#fcfefd);border:2px solid var(--site-accent,#135e68);border-radius:9px;color:var(--site-ink,#043353);box-shadow:0 6px 20px #0003;z-index:100400;font:16px Arial}#phase-chime-settings[hidden]{display:none!important}#phase-chime-settings label{display:block;margin:10px 0}#phase-chime-settings button{padding:6px 9px;background:#e1f5ef;border:1px solid #135e68;border-radius:5px;color:#043353;cursor:pointer}#phase-chime-toggle{width:40px;height:44px;padding:5px;border:1px solid #6ccfbd;border-radius:6px;background:#e1f5ef;color:#043353;font-size:24px;cursor:pointer}</style>
 <script id="phase-chime-script">
-(()=>{let enabled=true,voice=true,voiceURI='',phaseVoice='device',ctx,activated=false,pendingAnnouncement=null;try{const v=JSON.parse(localStorage.getItem('k478-phase-chime-v1')||'null');if(v){enabled=v.enabled!==false;voice=!!v.voice;voiceURI=v.voiceURI||'';phaseVoice=['ryan','joe'].includes(v.phaseVoice)?v.phaseVoice:'device';}}catch(e){}
+(()=>{let enabled=true,voice=true,voiceURI='',phaseVoice='joe',phaseVoiceChosen=false,ctx,activated=false,pendingAnnouncement=null;try{const v=JSON.parse(localStorage.getItem('k478-phase-chime-v1')||'null');if(v){enabled=v.enabled!==false;voice=!!v.voice;voiceURI=v.voiceURI||'';phaseVoiceChosen=v.phaseVoiceChosen===true;phaseVoice=['ryan','joe'].includes(v.phaseVoice)?v.phaseVoice:phaseVoiceChosen||voiceURI?'device':'joe';}}catch(e){}
 try{if(localStorage.getItem('k478-phase-reminders-enabled-v1')!=='true'){voice=true;localStorage.setItem('k478-phase-reminders-enabled-v1','true');}}catch(e){}
 try{if(localStorage.getItem('k478-phase-voice-fix-v2')!=='true'){voice=true;localStorage.setItem('k478-phase-voice-fix-v2','true');}}catch(e){}
 try{if(localStorage.getItem('k478-phase-voice-fix-v3')!=='true'){voice=true;enabled=true;localStorage.setItem('k478-phase-voice-fix-v3','true');}}catch(e){}
 const embedded=new URLSearchParams(location.search).get('nexusWorkspace')==='assessment';let automatic=true;try{automatic=localStorage.getItem('nexus-auto-announcements-v1')!=='false';}catch(e){};const rail=document.getElementById('presentation-toolbar');if(!rail)return;const button=document.createElement('button');button.id='phase-chime-toggle';button.type='button';button.title='Lesson phase sound settings';button.setAttribute('aria-label',button.title);button.setAttribute('aria-expanded','false');rail.append(button);const panel=document.createElement('section');panel.id='phase-chime-settings';panel.hidden=true;panel.setAttribute('aria-label','Lesson phase sounds');panel.innerHTML='<strong>Lesson phase sounds</strong><p style="font-size:13px">Includes a synthesis reminder five minutes before Activity/Synthesis and Apply & Extend end.</p><label><input type="checkbox" data-enabled> Transition chime</label><label><input type="checkbox" data-voice> Automatic spoken announcements</label><label>Voice <select data-voice-picker aria-label="Announcement voice" style="width:100%;margin-top:5px"></select></label><button type="button" data-test>Test sound</button> <button type="button" data-close>Close</button>';document.body.append(panel);const on=panel.querySelector('[data-enabled]'),spoken=panel.querySelector('[data-voice]');on.checked=enabled;spoken.checked=automatic;
-function sync(){button.textContent=enabled?'🔔':'🔕';try{localStorage.setItem('k478-phase-chime-v1',JSON.stringify({enabled,voice,voiceURI,phaseVoice}));}catch(e){}}
+function sync(){button.textContent=enabled?'🔔':'🔕';try{localStorage.setItem('k478-phase-chime-v1',JSON.stringify({enabled,voice,voiceURI,phaseVoice,phaseVoiceChosen}));}catch(e){}}
 const picker=panel.querySelector('[data-voice-picker]');
 const phaseVoiceField=document.createElement('label');
 phaseVoiceField.className='classroom-setting-field';
@@ -2383,7 +2383,7 @@ function loadVoices(){
  phaseVoicePicker.replaceChildren(
   new Option('Device default (previous voice)','device'),
   new Option('Ryan - American Male','ryan'),
-  new Option('Joe - American Male','joe')
+  new Option('Joe - American Male (Default)','joe')
  );
  if(voices.length){
   const group=document.createElement('optgroup');
@@ -2401,12 +2401,13 @@ function loadVoices(){
 }
 phaseVoicePicker.onchange=()=>{
  const selected=phaseVoicePicker.value;
+ phaseVoiceChosen=true;
  phaseVoice=selected==='ryan'||selected==='joe'?selected:'device';
  if(phaseVoice==='device')voiceURI=selected.startsWith('device:')?selected.slice(7):'';
  loadVoices();
  sync();
 };
-picker.onchange=()=>{voiceURI=picker.value;phaseVoice='device';loadVoices();sync();};
+picker.onchange=()=>{voiceURI=picker.value;phaseVoice='device';phaseVoiceChosen=true;loadVoices();sync();};
 window.speechSynthesis?.addEventListener('voiceschanged',loadVoices);
 window.installNexusPhaseVoiceSettings=dialog=>{loadVoices();dialog.append(phaseVoiceField);};
 loadVoices();
