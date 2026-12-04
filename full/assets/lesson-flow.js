@@ -486,12 +486,19 @@ function lessonPerformance(){
 }
 
 function lessonObjective(){
+ if(classMode.mode==='edia'&&window.nexusEdiaObjective)return window.nexusEdiaObjective();
  const custom=customObjective();
  if(custom) return objectiveFromLearningGoal(custom);
  const performance=lessonPerformance();
  return performance ? 'By the end of class, ' + performance
   : objectiveFromLearningGoal(AUTO_SETTINGS[key()]?.objective);
 }
+
+window.nexusRefreshLessonObjective=()=>{
+ const text=lessonObjective();
+ if($('objective-text').textContent!==text)$('objective-text').textContent=text;
+ syncPopupObjectives();
+};
 
 // The closure prompt uses the same performance as the default objective.
 window.nexusLearningCheckTarget=()=>customObjective() ? '' : lessonPerformance();

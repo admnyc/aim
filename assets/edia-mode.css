@@ -1,0 +1,82 @@
+#nexus-mode-settings label[hidden],
+#nexus-edia-page[hidden] {
+  display: none !important;
+}
+
+#nexus-edia-topic {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin-top: .3rem;
+}
+
+html body[data-nexus-mode="edia"] #material-content-viewport {
+  position: relative !important;
+  display: block !important;
+  padding: 0 !important;
+}
+
+html body[data-nexus-mode="edia"] #material-content-viewport > :not(#nexus-edia-page),
+html body[data-nexus-mode="edia"] :is(#overview-views, #objective-actions-menu, #floating-workbook-pages) {
+  display: none !important;
+}
+
+#nexus-edia-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(.75rem, 2vw, 1.5rem);
+  box-sizing: border-box;
+  min-width: 0;
+  padding: clamp(1rem, 5vh, 4rem) 1rem;
+  overflow: auto;
+  text-align: center;
+  background: var(--site-surface, #fcfefd);
+  color: var(--site-ink, #173451);
+  font: clamp(1rem, 2.3vw, 2rem)/1.35 Arial, sans-serif;
+}
+
+.nexus-edia-brand,
+.nexus-edia-actions,
+.nexus-edia-actions :is(a, button) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .5rem;
+}
+
+.nexus-edia-actions {
+  flex-wrap: wrap;
+}
+
+#nexus-edia-page h1,
+#nexus-edia-page p {
+  margin: 0;
+}
+
+#nexus-edia-page h1 {
+  font-size: 1.4em;
+}
+
+#nexus-edia-page p {
+  max-width: 32ch;
+  overflow-wrap: anywhere;
+}
+
+.nexus-edia-actions :is(a, button) {
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: .4em .7em;
+  border: 1px solid var(--site-border, #34757b);
+  border-radius: .4rem;
+  background: var(--site-tint, #e1f5ef);
+  color: var(--site-ink, #173451);
+  font: inherit;
+  cursor: pointer;
+}
+
+.nexus-edia-actions a {
+  font-weight: 700;
+}
