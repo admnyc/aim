@@ -138,9 +138,14 @@
 
   function openReplayWindow() {
     if (!currentReplay) return;
-    const width = Math.min(1200, screen.availWidth);
-    const height = Math.min(850, screen.availHeight);
-    window.open(currentReplay.url, '_blank', `popup,noopener,noreferrer,width=${width},height=${height}`);
+    const bounds = window.nexusRightColumnBounds();
+    const scale = window.outerWidth / window.innerWidth || 1;
+    const browserChrome = Math.max(0, window.outerHeight - window.innerHeight * scale);
+    const left = Math.round(window.screenX + bounds.left * scale);
+    const top = Math.round(window.screenY + browserChrome + bounds.top * scale);
+    const width = Math.min(screen.availWidth, Math.max(360, Math.round(bounds.width * scale)));
+    const height = Math.min(screen.availHeight, Math.max(320, Math.round(bounds.height * scale - Math.max(64, browserChrome))));
+    window.open(currentReplay.url, '_blank', `popup,noopener,noreferrer,left=${left},top=${top},width=${width},height=${height}`);
   }
 
   launch.addEventListener('click', () => {
@@ -148,19 +153,20 @@
     if (!currentReplay.embedUrl) {
       launchTab.href = currentReplay.url;
       launchTab.hidden = false;
-      openReplayWindow();
     }
-    if (!panel.hidden) return;
-    heading.textContent = currentReplay.title;
-    external.href = currentReplay.url;
-    // Only use an official embed URL that allows the Nexus host to frame it.
-    const embedUrl = currentReplay.embedUrl;
-    frame.hidden = !embedUrl;
-    note.hidden = Boolean(embedUrl);
-    if (embedUrl) frame.src = embedUrl;
-    panel.hidden = false;
-    place(false);
-    launch.setAttribute('aria-expanded', 'true');
+    if (panel.hidden) {
+      heading.textContent = currentReplay.title;
+      external.href = currentReplay.url;
+      // Only use an official embed URL that allows the Nexus host to frame it.
+      const embedUrl = currentReplay.embedUrl;
+      frame.hidden = !embedUrl;
+      note.hidden = Boolean(embedUrl);
+      if (embedUrl) frame.src = embedUrl;
+      panel.hidden = false;
+      place(false);
+      launch.setAttribute('aria-expanded', 'true');
+    }
+    if (!currentReplay.embedUrl) openReplayWindow();
   });
   openReplay.addEventListener('click', openReplayWindow);
   expand.addEventListener('click', () => {

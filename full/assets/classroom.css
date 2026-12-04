@@ -53,3 +53,7 @@
     grid-template-columns: 50px minmax(0, 1fr) !important;
   }
 }
+
+html body #material-content-viewport #nexus-overview-framing {
+  row-gap: 6px !important;
+}
