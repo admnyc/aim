@@ -1,6 +1,9 @@
 (() => {
   'use strict';
 
+  const pilotEnabled = false;
+  if (!pilotEnabled) return;
+
   const replays = {
     'Algebra 2|4|1': {
       title: 'AhaBoard test replay',
