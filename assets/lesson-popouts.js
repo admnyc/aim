@@ -517,6 +517,11 @@
   }
 
   function leaveFocus() {
+    if (focused?.returnTo && active?.panel === focused.panel) {
+      close(active);
+      sync();
+      return;
+    }
     const panel = focused?.panel;
     const button = focused?.material?.trigger || focused?.button;
     focused = undefined;
@@ -524,6 +529,16 @@
     if (button?.isConnected) button.focus({preventScroll:true});
     if (panel?.hasAttribute('data-lesson-dock')) window.revealNexusLessonPopout(panel);
   }
+
+  window.focusNexusLessonAnimation = (panel,doc) => {
+    if (active?.material?.doc !== doc || !panel.matches(animationPanels) || panel.hidden) return;
+    const {preferredWidth,preferredHeight,manualLeft,manualTop} = active;
+    const view = doc.defaultView;
+    focused.resume = {preferredWidth,preferredHeight,manualLeft,manualTop,
+      top:active.panel.getBoundingClientRect().top,scroll:[view.scrollX,view.scrollY]};
+    focused = {panel,returnTo:focused};
+    sync();
+  };
 
   function apply(state, properties) {
     const {panel, geometry} = state;
@@ -718,13 +733,22 @@
   }
 
   function activate(panel) {
-    const material = focused?.panel === panel ? focused.material : undefined;
+    const request = focused?.panel === panel ? focused : undefined;
+    const material = request?.material;
+    const resume = request?.resume;
+    if (resume) delete request.resume;
     const state = {panel,native:nativeModal(panel),button:controls.get(panel),geometry:new Map(),drag:null,material};
     active = state;
     const initial = panel.getBoundingClientRect();
     const {display,overflow} = getComputedStyle(panel);
     const defaultWidth = panel.matches(classroomTools + ',' + animationPanels) ? 760 : 560;
-    state.preferredWidth = state.native ? initial.width : Math.min(850,Math.max(defaultWidth,initial.width));
+    state.preferredWidth = resume?.preferredWidth ??
+      (state.native ? initial.width : Math.min(850,Math.max(defaultWidth,initial.width)));
+    if (resume) {
+      state.preferredHeight = resume.preferredHeight;
+      state.manualLeft = resume.manualLeft;
+      state.manualTop = resume.manualTop;
+    }
     state.role = panel.getAttribute('role');
     state.modal = panel.getAttribute('aria-modal');
     state.tabindex = panel.getAttribute('tabindex');
@@ -745,7 +769,7 @@
         overflow:['flex','grid'].includes(display) && panel.querySelector('iframe') ? overflow : 'auto',
         'z-index':'2147483647'
       });
-      if (material) focusMaterialPassage(state);
+      if (material) focusMaterialPassage(state,resume?.scroll);
       state.button?.setAttribute('aria-pressed','true');
       if (state.button) state.button.title = 'Exit Focus mode';
     }
@@ -760,10 +784,11 @@
     installResizeHandle(state);
     apply(state,{'box-sizing':'border-box',resize:'none',background:'#fff',
       '--popout-paper':'#fff','min-height':'min(180px,100vh)'});
-    position(state);
+    position(state,resume?.manualTop ? resume.top : undefined);
     observeWindowSize(state);
     if (panel.matches(printSelector) && !state.label) panel.setAttribute('aria-label','Print Lesson Plan');
     lockBackground(state);
+    if (resume && material.trigger?.isConnected) material.trigger.focus({preventScroll:true});
     if (!state.native && !panel.contains(document.activeElement)) {
       if (!panel.hasAttribute('tabindex')) panel.setAttribute('tabindex','-1');
       panel.focus({preventScroll:true});
@@ -816,7 +841,9 @@
   function sync() {
     queued = false;
     for (const panel of document.querySelectorAll(focusPanels)) installControl(panel);
-    if (focused && !(focused.material ? materialIsCurrent(focused.material) : canFocus(focused.panel))) focused = undefined;
+    if (focused?.returnTo && (!focused.panel.isConnected || focused.panel.hidden)) focused = focused.returnTo;
+    if (focused && !focused.returnTo &&
+        !(focused.material ? materialIsCurrent(focused.material) : canFocus(focused.panel))) focused = undefined;
     const native = [...document.querySelectorAll('dialog:modal')].at(-1);
     const requested = focused?.panel;
     const target = native?.matches(printSelector) ? native
@@ -907,7 +934,7 @@
     }
   }
 
-  function focusMaterialPassage(state) {
+  function focusMaterialPassage(state,resumeScroll) {
     const {material,panel} = state;
     const {card,doc,title} = material;
     const view = doc.defaultView;
@@ -960,7 +987,7 @@
     updateMaterialButtons(material,true);
     apply(state,{display:'flex','flex-direction':'column',padding:'0',overflow:'hidden',
       border:'1px solid var(--site-border,#8bbdb5)'});
-    requestAnimationFrame(() => {if (active === state) view.scrollTo(0,0);});
+    requestAnimationFrame(() => {if (active === state) view.scrollTo(...(resumeScroll ?? [0,0]));});
     state.restoreMaterial = () => {
       doc.removeEventListener('keydown',onEscape);
       for (const [type,listener] of Object.entries(dragEvents)) doc.removeEventListener(type,listener,true);
